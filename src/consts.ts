@@ -32,8 +32,7 @@ export const LINKS = {
   github: "https://github.com/mdhishaamakhtar",
   linkedin: "https://www.linkedin.com/in/mdhishaamakhtar/",
   medium: "https://medium.com/@mdhishaamakhtar",
-  resume:
-    "https://drive.google.com/file/d/1buO4Mpqaz2X_eIvL3d_SbLNTm8y1eBe5/view?usp=sharing",
+  resume: "https://www.icloud.com/iclouddrive/0399q8c1MwZz_3ER_pdplV6bw",
   email: `mailto:${PERSON.email}`,
 } as const;
 

@@ -51,7 +51,7 @@ An engineer who builds high-scale backend systems by day and, with Vaniya, is ma
 - Harf Studios: harfstudios.fun, co-founded with Vaniya, established 2026 in India. Carousels on Urdu words, poetry and films (@harf.studios on Instagram, about 70k followers), the book _Dars, Volume One_ (48-page A5 first book of Urdu, ₹299), and line-by-line readings of song lyrics at /lyrics.
 - Research: an arXiv paper (2507.14543) on real-time ASL captioning in video meetings, presented at ICCMDE 2021.
 - Projects: Hatch, Hermes, Namastay, Iris, Jury Duty, Placeholder, Nexia, Stochastick, java2go
-- Hackathons, a Udemy course (15,000+ learners), three articles, certifications, an IELTS 8.5 score, and a résumé on Google Drive
+- Hackathons, a Udemy course (15,000+ learners), three articles, certifications, an IELTS 8.5 score, and a résumé on iCloud Drive
 - Not available: the book's author credit or launch date. Do not invent either.
 
 ## Product Principles
