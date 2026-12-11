@@ -153,6 +153,14 @@ export const work: Job[] = [
 
 export const projects: Project[] = [
   {
+    name: "Milo",
+    tagline: "A workout log you can talk to",
+    description:
+      "Log your sets by tapping, the way you would in any lifting app. When your trainer calls out a movement no preset list has heard of, describe it and Milo works out what it is and logs it. Ask what you’ve neglected this month, and it answers from your own log. It’s a native iPhone app that works offline.",
+    stack: ["Swift", "SwiftUI", "Go", "ConnectRPC", "PostgreSQL", "Claude"],
+    links: [{ label: "Code", href: "https://github.com/mdhishaamakhtar/milo" }],
+  },
+  {
     name: "Hatch",
     tagline: "Schedule an email for years from now",
     description:
