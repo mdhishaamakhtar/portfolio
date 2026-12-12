@@ -72,6 +72,7 @@ Components only arrange content. To change copy, edit `src/data/profile.ts` or `
 
 - `compressHTML: true` in `astro.config.mjs` is deliberate. Astro 7's default (`"jsx"`) strips whitespace at line breaks around expressions and glues words together ("© 2026Md Hishaam").
 - Fonts use the Fontsource provider (downloaded at build time). The npm provider only resolves each package's default weight. A font entry fetches every weight and style combination it lists, so the one italic line of body text has its own entry (`--font-ysabeau-italic`, 400, Latin only) and nothing fetches a 600 italic. The build fails if the Fontsource CDN refuses a file, which it did for some Ysabeau italics in November 2026; keep the list to what the page uses.
+- Astro is pinned to exactly 7.4.13. From 7.4.14 (7.5.1 included) the build stops writing a metric-matched fallback face for the italic entry and labels every other fallback face with one weight and style, so the font swap can shift the layout. Before raising the pin, build and compare the `@font-face` rules in `dist/index.html`.
 - Satori matches faces by weight, not style: the OG card registers its italic under a separate family name (`Cormorant Italic`). Satori adds borders outside the box (see the favicon script). Satori reads WOFF, not WOFF2, so the OG card and favicon read static files from `@fontsource/cormorant-garamond`.
 - Prettier reflows code. When editing with scripted string replacement, re-read the file first.
 - Astro's dev toolbar is disabled because it cost frames while scrolling.
