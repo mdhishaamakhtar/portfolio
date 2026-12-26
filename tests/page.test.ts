@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, test } from "vitest";
 import Home from "../src/pages/index.astro";
 import NotFound from "../src/pages/404.astro";
 import { DESCRIPTION, OG_IMAGE, PERSON, TITLE } from "../src/consts";
-import { credo } from "../src/data/profile";
+import { credo, projects, work } from "../src/data/profile";
 import { renderPage, text } from "./support/render";
 
 let doc: Document;
@@ -129,6 +129,30 @@ describe("structure and accessibility", () => {
     const urdu = doc.querySelector('[lang="ur"]');
     expect(urdu?.getAttribute("dir")).toBe("rtl");
     expect(text(urdu)).toBe("حرف");
+  });
+
+  test("takes harf apart into the letters that spell it", () => {
+    const harf = work.find((job) => job.letters)!;
+    expect(harf.letters!.each.map((l) => l.letter).join("")).toBe(harf.urdu);
+
+    const row = doc.querySelector(".letters ol");
+    expect(row?.getAttribute("dir")).toBe("rtl");
+    expect(row?.querySelectorAll('[lang="ur"]')).toHaveLength(3);
+  });
+
+  test("lists every project in the rail, each linked to its name", () => {
+    const index = [...doc.querySelectorAll(".index a")];
+    expect(index.map(text)).toEqual(projects.map((p) => p.name));
+    for (const a of index) {
+      const target = doc.getElementById(a.getAttribute("href")!.slice(1));
+      expect(target?.tagName).toBe("H3");
+      expect(text(target)).toBe(text(a));
+    }
+  });
+
+  test("never repeats an id", () => {
+    const ids = [...doc.querySelectorAll("[id]")].map((el) => el.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   test("never opens a link without protection or leaves one empty", () => {

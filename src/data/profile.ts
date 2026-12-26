@@ -19,10 +19,17 @@ export interface Role {
 /** A line of text, optionally with one phrase in it linked. */
 export type Line = string | { text: string; link: Link };
 
+export interface Letter {
+  letter: string;
+  name: string;
+}
+
 export interface Job {
   company: string;
   /** The name in Urdu, shown beside it. */
   urdu?: string;
+  /** That name taken apart: its letters in reading order, and a line on them. */
+  letters?: { each: Letter[]; note: string };
   href: string;
   summary: string;
   /** A name in the summary to link, such as a co-founder. */
@@ -82,6 +89,14 @@ export const work: Job[] = [
   {
     company: "Harf Studios",
     urdu: "حرف",
+    letters: {
+      each: [
+        { letter: "ح", name: "bari he" },
+        { letter: "ر", name: "re" },
+        { letter: "ف", name: "fe" },
+      ],
+      note: "Three letters, read from the right. Join them up and you have harf.",
+    },
     href: "https://harfstudios.fun",
     summary:
       "Harf means letter, the one every word starts with. Vaniya Adeeb and I started it in 2026 to make Urdu fun for everyone, and to give people a better way in than a textbook or a strict class.",
