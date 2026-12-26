@@ -27,7 +27,7 @@ Light only.
   - Entry names: `clamp(1.5rem, 1.3rem + 0.8vw, 1.75rem)`, 600, brown. Project taglines sit under them in italic.
   - Not for running text. About and Contact are body, so they are in the sans.
 - **Ysabeau Office** 400 and 600, with a 400 italic (a separate font entry, `--font-sans-italic`, used only by About's quoted line), for everything that is read at length: About, the work and project descriptions, the lists, the notes, Contact. It keeps Garamond's small x-height, so body text is `clamp(1.125rem, 1.05rem + 0.4vw, 1.25rem)` (18px on phones, 20px on laptops) at line height 1.55. Notes are 0.875em in the quiet colour. About's first paragraph is 1.3em, with its quoted line in brown italic.
-- **Noto Nastaliq Urdu** for the single word حرف beside Harf Studios.
+- **Noto Nastaliq Urdu** for the word حرف beside Harf Studios, and for its three letters in the notes there. The font file holds only those letters.
 
 ## Layout
 
@@ -37,7 +37,9 @@ Three columns on a page up to 76rem wide: a rail, the body, and notes.
 - **Body:** everything to read starts on one vertical line, the content's left edge, from the name to the email address. Running text stops at 70ch.
 - **Notes** (`--notes`, 13.5rem, from 40rem up): roles and dates, links, stacks, where an article appeared. Names are plain text; an entry's links live in its notes.
 - Below 62rem the rail folds away and section names sit above their content. Below 40rem the notes fold under the body (for a job, between its name and its story).
-- **Row of sections:** from 62rem up, the main sections as a plain row that starts on the content's edge and stays at the top of the window (`position: sticky`, 3.75rem tall, `--bar`). The page fades out under it through a short mint gradient, with no rule. The current section is deep green and underlined (`aria-current`). Section names in the rail and jumps stop below it. Phones and tablets have no navigation: a menu button was tried there, alone in a top bar and then on the bi rule's line, and the owner dropped it both times as not belonging.
+- **Row of sections:** from 62rem up, the main sections as a plain row that starts on the content's edge and stays at the top of the window (`position: sticky`, 3.75rem tall, `--bar`). The page fades out under it through a short strip of solid mint with a fading mask, with no rule. (A gradient to transparent mint was blended a few shades off the page and showed as a band.) The current section is deep green and underlined (`aria-current`). Section names in the rail and jumps stop below it. Phones and tablets have no navigation: a menu button was tried there, alone in a top bar and then on the bi rule's line, and the owner dropped it both times as not belonging.
+- **Index of projects:** from 62rem up, in windows at least 34rem tall, the projects' names stand under "Projects" in the rail and stay in view with it. Cormorant in the quiet colour, 1.0625em; the one being read is deep green and underlined, as in the row at the top. A jump lands the project's name level with the word "Projects". Each name is also an anchor (`/#hatch`) at every size.
+- **Harf's letters:** under Harf's notes, ح ر ف at 1.875rem in brown, right to left, each over its name, with a line saying they join to make harf. On a phone they follow the story.
 - **Opening:** the portrait fills the rail (3:4, 0.5rem corners, a hairline edge and a soft brown shadow). Beside it: the name, the bi rule, the introduction and the links. From 62rem up that block is exactly as tall as the photo: the top of the name's capitals is level with the photo's top edge, the links stand on its bottom edge, and the introduction is centred in the space between. The name is pulled left by 0.04em so the M's stem, not its serif, sits on the content's edge. On a tablet the portrait moves to the right at 12rem. On a phone the name and bi rule run full width, the photo (6.5rem) stands beside the introduction, and the links run full width beneath.
 - **Sections:** a hairline across the page, then the name and content, `clamp(3.5rem, 8vw, 6rem)` apart.
 - **Work and Projects:** entries separated by a soft hairline.
@@ -58,8 +60,8 @@ Three columns on a page up to 76rem wide: a rail, the body, and notes.
 
 Almost none: no entrance effects and no smooth scrolling. Two things move, both in answer to the reader.
 
-- **Jumping to a section** from the list at the top. An instant jump gives no sense of having travelled, and scrolling the whole way smears the page past. So the page cuts to 200px short of the section and eases the rest into place over 450ms with a strong ease-out (`1 - (1 - t)^5`), from the direction it came. Any wheel, touch, key or press takes over at once. With reduced motion it is a plain jump. The script is at the foot of `index.astro`.
-- **The list's underline** fades in over 150ms, on hover and when its section becomes the current one. Two IntersectionObservers do the watching, so nothing runs while the page scrolls.
+- **Jumping to a section** from the list at the top, or to a project from the index in the rail. An instant jump gives no sense of having travelled, and scrolling the whole way smears the page past. So the page cuts to 200px short of the section and eases the rest into place over 450ms with a strong ease-out (`1 - (1 - t)^5`), from the direction it came. Any wheel, touch, key or press takes over at once. With reduced motion it is a plain jump. The script is at the foot of `index.astro`.
+- **The underline** in both lists fades in over 150ms, on hover and when its section becomes the current one. Two IntersectionObservers do the watching, so nothing runs while the page scrolls.
 
 ## Social Card and Icons
 

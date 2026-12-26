@@ -45,6 +45,9 @@ const contents = [
 // narrow column never breaks one at its hyphen. Odd parts are those words.
 const ledeParts = hero.lede.split(/(\S+-\S+)/);
 
+// Each project's name is an anchor (#hatch), so one can be linked to directly.
+const slug = (name: string) => name.toLowerCase().replaceAll(" ", "-");
+
 const span = (start: string, end: string) =>
   start === end ? start : `${start} – ${end}`;
 
@@ -163,6 +166,19 @@ const projectLinks: Record<string, { text: string; name: string }> = {
                 ))}
               </p>
             </div>
+            {job.letters && (
+              <figure class="letters">
+                <ol dir="rtl">
+                  {job.letters.each.map(({ letter, name }) => (
+                    <li>
+                      <span lang="ur">{letter}</span>
+                      <span dir="ltr">{name}</span>
+                    </li>
+                  ))}
+                </ol>
+                <figcaption>{job.letters.note}</figcaption>
+              </figure>
+            )}
             <div class="body">
               <p>
                 <LinkedText text={job.summary} link={job.mention} />
@@ -187,11 +203,26 @@ const projectLinks: Record<string, { text: string; name: string }> = {
     </Section>
 
     <Section id="projects" title="Projects">
+      <nav slot="rail" class="index serif" aria-label="Projects">
+        <ul>
+          {projects.map((project) => (
+            <li>
+              <a href={`#${slug(project.name)}`}>{project.name}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
       <ul class="entries">
         {projects.map((project) => (
           <li class="entry">
             <div class="entry-head">
-              <h3 class="entry-name serif">{project.name}</h3>
+              <h3
+                id={slug(project.name)}
+                class="entry-name serif"
+                tabindex="-1"
+              >
+                {project.name}
+              </h3>
               <p class="tagline serif">{project.tagline}</p>
             </div>
             <div class="notes">
@@ -326,7 +357,8 @@ const projectLinks: Record<string, { text: string; name: string }> = {
 
 <script>
   /*
-   * Jumping to a section from the list at the top. An instant jump gives
+   * Jumping to a section from the list at the top, or to a project from
+   * the list in the rail. An instant jump gives
    * no sense of having travelled, and scrolling the whole way smears
    * thousands of pixels of text past the reader. So the page cuts to just
    * short of the section and eases the last stretch into place, from the
@@ -350,7 +382,9 @@ const projectLinks: Record<string, { text: string; name: string }> = {
   const jump = (target: HTMLElement) => {
     stop();
     const root = document.documentElement;
-    const padding = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
+    const padding =
+      (parseFloat(getComputedStyle(root).scrollPaddingTop) || 0) +
+      (parseFloat(getComputedStyle(target).scrollMarginTop) || 0);
     const furthest = root.scrollHeight - window.innerHeight;
     const top = target.getBoundingClientRect().top + window.scrollY - padding;
     const end = Math.max(0, Math.min(furthest, Math.round(top)));
@@ -378,7 +412,7 @@ const projectLinks: Record<string, { text: string; name: string }> = {
   };
 
   for (const link of document.querySelectorAll<HTMLAnchorElement>(
-    ".contents a",
+    ".contents a, .index a",
   )) {
     link.addEventListener("click", (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
@@ -395,58 +429,62 @@ const projectLinks: Record<string, { text: string; name: string }> = {
   }
 
   /*
-   * Marking the section being read in the row at the top. The current
-   * section is the last one whose top has passed a line 15% down the
+   * Marking the section being read in the row at the top, and the project
+   * being read in the rail. The current one is the last one whose top has passed a line 15% down the
    * window; at the very end of the page it is the last section, which is
    * too short to reach that line. Observers do the watching, so nothing
    * runs while the page scrolls.
    */
-  const links = [
-    ...document.querySelectorAll<HTMLAnchorElement>(".contents a"),
-  ];
-  const sections = [
-    ...document.querySelectorAll<HTMLElement>("main > section"),
-  ];
-  const passed = new Set<Element>();
-  let atEnd = false;
+  const follow = (linkSelector: string, targetSelector: string) => {
+    const links = [
+      ...document.querySelectorAll<HTMLAnchorElement>(linkSelector),
+    ];
+    const targets = [...document.querySelectorAll<HTMLElement>(targetSelector)];
+    const passed = new Set<Element>();
+    let atEnd = false;
 
-  const mark = () => {
-    let current: HTMLElement | undefined;
-    for (const section of sections) {
-      if (passed.has(section)) current = section;
-    }
-    if (atEnd) current = sections[sections.length - 1];
-    for (const link of links) {
-      if (current && link.hash === `#${current.id}`) {
-        link.setAttribute("aria-current", "location");
-      } else {
-        link.removeAttribute("aria-current");
+    const mark = () => {
+      let current: HTMLElement | undefined;
+      for (const target of targets) {
+        if (passed.has(target)) current = target;
       }
-    }
+      if (atEnd) current = targets[targets.length - 1];
+      for (const link of links) {
+        if (current && link.hash === `#${current.id}`) {
+          link.setAttribute("aria-current", "location");
+        } else {
+          link.removeAttribute("aria-current");
+        }
+      }
+    };
+
+    const reader = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) passed.add(entry.target);
+          else passed.delete(entry.target);
+        }
+        mark();
+      },
+      // Everything above the line, however far up the page it is.
+      { rootMargin: "999999px 0px -85% 0px" },
+    );
+    for (const target of targets) reader.observe(target);
+
+    return (end: boolean) => {
+      atEnd = end;
+      mark();
+    };
   };
 
-  const reader = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) passed.add(entry.target);
-        else passed.delete(entry.target);
-      }
-      mark();
-    },
-    // Everything above the line, however far up the page it is.
-    { rootMargin: "999999px 0px -85% 0px" },
-  );
-  for (const section of sections) reader.observe(section);
+  follow(".index a", "#projects h3");
+  const reachEnd = follow(".contents a", "main > section");
 
   const colophon = document.querySelector(".colophon");
   if (colophon) {
-    new IntersectionObserver(
-      ([entry]) => {
-        atEnd = entry.isIntersecting;
-        mark();
-      },
-      { threshold: 0.9 },
-    ).observe(colophon);
+    new IntersectionObserver(([entry]) => reachEnd(entry.isIntersecting), {
+      threshold: 0.9,
+    }).observe(colophon);
   }
 </script>
 
@@ -477,10 +515,10 @@ const projectLinks: Record<string, { text: string; name: string }> = {
       position: absolute;
       inset: 100% 0 auto;
       height: 1.25rem;
-      background: linear-gradient(
-        var(--bg),
-        color-mix(in srgb, var(--bg) 0%, transparent)
-      );
+      /* Solid mint under a fading mask. A gradient to transparent mint
+         is blended a few shades off the page's own and shows as a band. */
+      background: var(--bg);
+      mask-image: linear-gradient(#000, transparent);
       pointer-events: none;
     }
   }
@@ -502,6 +540,35 @@ const projectLinks: Record<string, { text: string; name: string }> = {
     text-decoration-color: transparent;
   }
 
+  /* The projects by name, under their section's name in the rail: all of
+     them at a glance, and the one being read marked as in the row at the
+     top. It needs the rail, and a window tall enough to hold it. */
+  .index {
+    display: none;
+  }
+
+  @media (min-width: 62rem) and (min-height: 34rem) {
+    .index {
+      display: block;
+      margin-top: 1.125rem;
+    }
+  }
+
+  .index ul {
+    list-style: none;
+    padding: 0;
+  }
+
+  .index a {
+    display: inline-block;
+    padding-block: 0.1875rem;
+    font-size: 1.0625em;
+    line-height: 1.3;
+    color: var(--quiet);
+    text-decoration-color: transparent;
+  }
+
+  .index a[aria-current],
   .contents a[aria-current] {
     color: var(--green-deep);
     text-decoration-color: currentColor;
@@ -509,6 +576,7 @@ const projectLinks: Record<string, { text: string; name: string }> = {
 
   /* The underline arrives quickly instead of snapping on. */
   @media (prefers-reduced-motion: no-preference) {
+    .index a,
     .contents a {
       transition:
         color 150ms ease,
@@ -517,6 +585,7 @@ const projectLinks: Record<string, { text: string; name: string }> = {
   }
 
   @media (hover: hover) and (pointer: fine) {
+    .index a:hover,
     .contents a:hover {
       color: var(--green-deep);
       text-decoration-color: currentColor;
@@ -769,7 +838,8 @@ const projectLinks: Record<string, { text: string; name: string }> = {
     grid-template-areas:
       "head"
       "notes"
-      "body";
+      "body"
+      "letters";
   }
 
   .entry > :first-child {
@@ -795,6 +865,15 @@ const projectLinks: Record<string, { text: string; name: string }> = {
       column-gap: clamp(1.5rem, 4vw, 2.5rem);
     }
 
+    /* The letters stand under the notes, beside the story. */
+    .entry.job:has(.letters) {
+      grid-template-rows: auto auto 1fr;
+      grid-template-areas:
+        "head notes"
+        "body notes"
+        "body letters";
+    }
+
     /* The first note sits on the name's baseline. */
     .entry > .notes {
       padding-top: 0.5rem;
@@ -806,6 +885,49 @@ const projectLinks: Record<string, { text: string; name: string }> = {
     line-height: 1.15;
     font-weight: 600;
     color: var(--brown);
+  }
+
+  /* A project's name takes the jump from the rail. It lands level with
+     the section's name there, and like a section it shows no ring. */
+  .entry-name[id] {
+    scroll-margin-top: 0.25rem;
+  }
+
+  .entry-name:focus {
+    outline: none;
+  }
+
+  /* Harf, from the letters up: the word beside the name taken apart, each
+     letter over what it is called. */
+  .letters {
+    grid-area: letters;
+    font-size: 0.875em;
+    line-height: 1.45;
+    color: var(--quiet);
+  }
+
+  /* Right to left, but packed against the column's left edge. */
+  .letters ol {
+    display: flex;
+    justify-content: flex-end;
+    gap: 1.75rem;
+    list-style: none;
+    padding: 0;
+  }
+
+  .letters li {
+    display: grid;
+    justify-items: center;
+  }
+
+  .letters [lang="ur"] {
+    font-size: 1.875rem;
+    line-height: 2;
+    color: var(--brown);
+  }
+
+  .letters figcaption {
+    margin-top: 0.5rem;
   }
 
   .urdu {
