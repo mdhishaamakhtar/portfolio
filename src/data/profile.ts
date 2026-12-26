@@ -79,7 +79,7 @@ export const credo = {
   quote: "ideas that question norms and tools that quietly empower.",
   body: [
     "What I care about most is where code meets compassion. I’m drawn to how technology shapes the way people think and feel, how it might support mental health, and how it can make learning fairer for everyone.",
-    "Lately a lot of that has gone into Urdu. I found it through Nusrat and the Sabris and never quite left, and Harf is my way of holding that door open for other people.",
+    "Lately a lot of that has gone into Urdu. I found it through song lyrics, Bollywood first and then qawwali, and never quite left, and Harf is my way of holding that door open for other people.",
   ],
   close:
     "Above all, I believe engineering should be inclusive by design: thoughtful, humane, and built to serve those most often left out.",
