@@ -83,6 +83,18 @@ The page shows and hints at none of these until they are set off: no pointer cur
 - **Taps:** three within 450ms of each other, in one place. A finger that moves, holds or scrolls doesn't count.
 - **Where:** words in `src/data/eggs.ts`, logic in `src/lib/eggs.ts`, `hatch.ts` and `way-home.ts`, drawing in `src/scripts/`.
 
+## My Story
+
+`/story` tells his story in fourteen chapters after an opening, one to a screen, along one brown line that runs sideways through all of them. It is the same page as the rest: mint, brown, green, the same two faces. What is different is that every chapter's drawing does something.
+
+- **The line** leaves each chapter at the height it entered (`BASE` in `src/lib/line.ts`), so it never breaks between two. Every drawing is made of it, most in one stroke.
+- **One tap is always enough.** It lands anywhere across the window, goes to whatever is nearest, and always changes something. Dragging is there where it makes sense. Nothing starts over: it carries on, or turns round.
+- **Words** are his, and only what he has said or agreed to share. A chapter with little to say stays short.
+- **Music:** "An open road", an original piece on two real steel-string guitars (`src/assets/guitar`), quiet, and fading up from nothing. The six-string starts alone, a light rhythm joins on the drive home, and a doubled twelve-string at Groww. Taps are played by the same guitar, on the beat and in the chord. Two chapters differ: the guitar one is silent until it is strummed, with his progression, and the bi one is a disco with claps. No nylon strings, keys or synths: they were tried, and sounded like a piano.
+- **Sound** is fetched on the first press, never before, and the switch at the top turns it off for good.
+- **Who knows:** there is one drawing. Each scribble melts into it and it becomes a fuller scene.
+- **Reduced motion:** everything arrives where it was going at once.
+
 ## Social Card and Icons
 
 - **OG card** (`/og.png`, 1200×630): the intro on mint, with the brown name over two lines, the bi rule with its line, the intro sentence, the URL as a green link, and the portrait on the right with rounded corners and a soft shadow.
@@ -100,3 +112,4 @@ Don't revisit these:
 - The opening sentence as a 72px headline with the name as a small masthead: it read as a cliché and too big.
 - A menu on phones, whether alone in a top bar or on the bi rule's line.
 - An oversized email address in Contact.
+- For the story: a wall of tilted posters in clashing faces, a radio that names songs it can't play, and a list of everything he might do next.

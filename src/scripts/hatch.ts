@@ -34,7 +34,7 @@ const deliver = async (late: boolean) => {
   // sections at the top: solid mint, then a fading mask.
   const strip = document.createElement("div");
   strip.style.cssText =
-    "position: fixed; inset: auto 0 0; z-index: 70; pointer-events: none; background: var(--bg);";
+    "position: fixed; inset: auto 0 var(--foot, 0px); z-index: 70; pointer-events: none; background: var(--bg);";
   const fade = document.createElement("div");
   fade.style.cssText =
     "position: absolute; inset: auto 0 100%; height: 1.5rem; background: var(--bg); mask-image: linear-gradient(transparent, #000);";

@@ -29,9 +29,11 @@ src/
   consts.ts              Site metadata: name, title, description, links, OG image alt
   data/eggs.ts           What the Easter eggs say
   data/profile.ts        Every word on the page (intro, about, work, projects, ...)
+  data/story.ts          Every word of the story, and the projects' one-stroke drawings
   layouts/Base.astro     <head>: SEO, OG/Twitter, icons, fonts, JSON-LD; the page column
   pages/index.astro      The page: row of sections, intro, <Section>s, colophon, and the section-jump script
   pages/404.astro        Not found (noindex)
+  pages/story.astro      /story: his story, a chapter to a screen, along one line
   pages/og.png.ts        1200x630 social card (satori + resvg + sharp), built at build time
   pages/portrait.jpg.ts  Stable portrait URL for structured data
   pages/favicon.ico.ts, apple-touch-icon.png.ts, icon-512.png.ts   Rasterised from public/favicon.svg
@@ -43,7 +45,10 @@ src/
   lib/schema.ts          JSON-LD graph: WebSite, ProfilePage, Person, Organizations, ScholarlyArticle
   lib/social-image.ts    The OG card layout
   lib/icons.ts           Icon rasteriser and a tiny ICO encoder
+  lib/line.ts, score.ts, chords.ts   The story's shapes, its music, and the guitar's chords
+  scripts/story.ts, music.ts, sound.ts   What the story does when touched, and how it sounds
   styles/global.css      Tailwind import, palette tokens, base type, the .frame grid and .serif voice
+scripts/build-guitar.mjs    Packs the story's guitar recordings (see src/assets/guitar)
 scripts/build-favicon.mjs   Writes public/favicon.svg (glyph as path, via satori)
 tests/                      Vitest: page SEO/a11y contract, content invariants, every endpoint
 ```
@@ -59,6 +64,7 @@ Components only arrange content. To change copy, edit `src/data/profile.ts` or `
 - **Harf** is one entry under Work, with a description. No book cover or product images. Vaniya's name links to her Instagram and does not appear in the intro line.
 - **Almost no animation.** No entrance effects and no smooth scrolling; scrolling must stay at full frame rate. The two exceptions answer the reader: the short eased landing when the row of sections or the index of projects jumps to one (script at the foot of `index.astro`), and the underline fade in both. Both respect reduced motion. Easter eggs may move too, because the visitor set them off (`DESIGN.md` lists them); nothing about them may show, or be hinted at, before that.
 - **Navigation:** on a wide screen, a plain row of the main sections stays at the top of the window and marks the current one, and the projects are listed by name in the rail beside them. Phones and tablets have none; the owner tried a menu there and dropped it. Don't add one back.
+- **The story (`/story`)** is where play belongs: drawings that answer a tap, and music. The rules above about motion are for the home page. `DESIGN.md` has its own section; keep its facts to what he has confirmed.
 - **Bullets:** the thin brown dash defined in `index.astro` (`.points`), not discs.
 - **Links:** names of jobs and projects are plain text; their links live in the notes column.
 

@@ -1,0 +1,1181 @@
+---
+import Base from "../layouts/Base.astro";
+import { LINKS, PERSON } from "../consts";
+import { built, channels, chapters, made, stops } from "../data/story";
+import { work } from "../data/profile";
+import { PROGRESSION } from "../lib/chords";
+import {
+  BASE,
+  BIRCHES,
+  HEIGHT,
+  LANDINGS,
+  LANES,
+  LEAVES,
+  STOPS,
+  WIDTH,
+  birch,
+  bridge,
+  hops,
+  leaf,
+  loops,
+  ribbon,
+  route,
+  strand,
+  voice,
+  wall,
+} from "../lib/line";
+
+const flat = `M0 ${BASE}L${WIDTH} ${BASE}`;
+const { top, web, lights } = bridge();
+const loopAt = built.map((_, i) => 100 + i * 150);
+const radius = 36;
+const stripes = [140, 160, 180];
+// The thickest is at the top, as it is when you look down at your own.
+const strings = [120, 138, 156, 174, 192, 210];
+const harf = work.find((job) => job.letters)!;
+const letterAt = [540, 405, 265];
+const quiet = new Array(241).fill(0.03);
+
+// The drawings pressed as one, and of those, the ones that stay pressed.
+const pressed = [
+  "start",
+  "loud",
+  "jobs",
+  "again",
+  "harf",
+  "dars",
+  "bi",
+  "guitar",
+];
+const held = ["start", "harf"];
+// The ones where something is picked, and told about by name.
+const named = ["vellore", "groww", "platform", "making"];
+// The ones dragged along, with what a screen reader calls them.
+const dragged: Record<string, string> = {
+  calcutta: "The drive home",
+};
+---
+
+<Base
+  bleed
+  title={`My story · ${PERSON.name}`}
+  description="How Hishaam Akhtar got from Calcutta to Groww and Harf Studios, told in short chapters along one line."
+>
+  <header class="top">
+    <a class="serif" href="/">
+      {PERSON.name}
+    </a>
+    <button type="button" class="sound" aria-pressed="true">
+      Sound on
+    </button>
+  </header>
+
+  <main id="main" class="track" tabindex="-1">
+    {chapters.map((chapter) => {
+      const Title = chapter.id === "start" ? "h1" : "h2";
+      return (
+        <section
+          id={chapter.id}
+          class="chapter"
+          data-title={chapter.short ?? chapter.title}
+          aria-labelledby={`${chapter.id}-title`}
+        >
+          <div class="words">
+            {chapter.when && <p class="when serif">{chapter.when}</p>}
+            <Title id={`${chapter.id}-title`} class="title serif">
+              {chapter.title}
+            </Title>
+            {chapter.text.map((paragraph) => (
+              <p>{paragraph}</p>
+            ))}
+          </div>
+
+          <div class="stage">
+            {chapter.id === "start" && <i class="begin" />}
+            <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-hidden="true">
+              {chapter.id === "start" && (
+                <>
+                  <path class="web late" d={web} />
+                  <path d={top} />
+                  <g class="lights">
+                    {lights.map(({ x, y }, i) => (
+                      <circle cx={x} cy={y} r="4" style={`--i:${i}`} />
+                    ))}
+                  </g>
+                </>
+              )}
+              {chapter.id === "vellore" && <path d={loops(loopAt, radius)} />}
+              {chapter.id === "calcutta" && (
+                <>
+                  <path d={flat} />
+                  <g class="late">
+                    <path d="M24 240V172H62V142L84 122L106 142V172H144V240M74 240V208H94V240M38 240V206H52V240M116 240V206H130V240" />
+                    <circle cx="84" cy="155" r="8" />
+                    <path d="M84 150V155L88 157" />
+                    <path d="M650 240V160L712 112L774 160V240M744 240V196H762V240" />
+                    <path
+                      class="tv"
+                      d="M668 176H726V214H668ZM697 176L686 162M697 176L708 162M680 214V222M714 214V222"
+                    />
+                  </g>
+                  <g class="car">
+                    <g class="radio">
+                      <path d="M30 -66q9 -9 18 0" />
+                      <path d="M23 -76q16 -15 32 0" />
+                      <path d="M16 -86q23 -21 46 0" />
+                    </g>
+                    <path
+                      class="shell"
+                      d="M-60 -12C-63 -30 -52 -35 -37 -37C-29 -56 -14 -62 5 -62C24 -62 35 -53 43 -38C59 -36 66 -29 63 -12Z"
+                    />
+                    <path d="M-27 -38C-22 -50 -12 -54 0 -54V-38ZM8 -38V-54C20 -54 27 -49 32 -38ZM2 -30H8" />
+                    <g class="wheel" style="--x:-34px">
+                      <circle r="12" />
+                      <path d="M-7 0H7M0 -7V7" />
+                    </g>
+                    <g class="wheel" style="--x:36px">
+                      <circle r="12" />
+                      <path d="M-7 0H7M0 -7V7" />
+                    </g>
+                  </g>
+                </>
+              )}
+              {chapter.id === "loud" &&
+                [0, 1, 2].map((i) => (
+                  <path class={`wave echo-${i}`} d={voice(quiet, 0)} />
+                ))}
+              {chapter.id === "words" && (
+                <>
+                  <path d={flat} />
+                  {BIRCHES.map((tree) => {
+                    const { trunk, twigs, bark } = birch(tree);
+                    return (
+                      <g class="birch">
+                        <path class="twigs" d={twigs} />
+                        <path class="trunk" d={trunk} />
+                        <path class="trunk pale" d={trunk} />
+                        <path class="bark" d={bark} />
+                      </g>
+                    );
+                  })}
+                </>
+              )}
+              {chapter.id === "jobs" && (
+                <>
+                  <path class="water" d={flat} />
+                  <path class="hops" d={hops()} />
+                  {LANDINGS.map((x, i) => (
+                    <ellipse
+                      class="ripple"
+                      cx={x}
+                      cy={BASE}
+                      rx={34 - i * 4}
+                      ry="7"
+                    />
+                  ))}
+                  <circle class="stone" cx="90" cy={BASE} r="7" />
+                </>
+              )}
+              {chapter.id === "groww" && (
+                <>
+                  <path class="main" d={route()} />
+                  {STOPS.map(({ x, y }) => (
+                    <circle class="stop" cx={x} cy={y} r="9" />
+                  ))}
+                  <circle class="train" cx="0" cy={BASE} r="7" />
+                </>
+              )}
+              {chapter.id === "platform" && (
+                <>
+                  {LANES.map((y) => (
+                    <path class="lane" d={strand(y)} />
+                  ))}
+                  {LANES.map(() => (
+                    <circle class="parcel" r="7" />
+                  ))}
+                </>
+              )}
+              {chapter.id === "again" && (
+                <>
+                  <path d={flat} />
+                  {wall().map(({ x, y, w, h, lean, off }) => (
+                    <rect
+                      class="brick"
+                      x={x}
+                      y={y}
+                      width={w}
+                      height={h}
+                      rx="2"
+                      style={`--lean:${lean}deg;--off:${off}px`}
+                    />
+                  ))}
+                </>
+              )}
+              {chapter.id === "making" && <path class="thing" d={made[0].d} />}
+              {chapter.id === "bi" &&
+                stripes.map((y, i) => (
+                  <path
+                    class="stripe"
+                    d={ribbon(y)}
+                    style={`stroke:var(--bi-${i + 1})`}
+                  />
+                ))}
+              {chapter.id === "harf" && (
+                <>
+                  <path d={flat} />
+                  <g class="letters late" lang="ur">
+                    {harf.letters!.each.map(({ letter }, i) => (
+                      <text
+                        x={letterAt[i]}
+                        y="190"
+                        style={`--to:${400 - letterAt[i]}px`}
+                      >
+                        {letter}
+                      </text>
+                    ))}
+                  </g>
+                  <text class="joined-word" lang="ur" x="400" y="180">
+                    {harf.urdu}
+                  </text>
+                </>
+              )}
+              {chapter.id === "dars" && (
+                <>
+                  <path d={flat} />
+                  {Array.from({ length: LEAVES }, (_, i) => (
+                    <path class="leaf late" d={leaf(i, LEAVES / 2)} />
+                  ))}
+                </>
+              )}
+              {chapter.id === "guitar" &&
+                strings.map((y, i) => (
+                  <path
+                    class="string"
+                    data-y={y}
+                    d={strand(y)}
+                    style={`stroke-width:${2.75 - i * 0.35}`}
+                  />
+                ))}
+              {chapter.id === "next" && (
+                <>
+                  <path class="ground" d={`M0 ${BASE}H240`} />
+                  <path class="drawn" d={`M240 ${BASE}`} />
+                  <circle class="pen late" cx="240" cy={BASE} r="6" />
+                </>
+              )}
+            </svg>
+
+            {["vellore", "groww", "platform", "making"].includes(
+              chapter.id,
+            ) && <div class="play" aria-hidden="true" />}
+            {chapter.id === "vellore" &&
+              built.map((thing, i) => (
+                <button
+                  type="button"
+                  class="loop"
+                  aria-pressed="false"
+                  data-line={thing.line}
+                  style={`left:${(loopAt[i] / WIDTH) * 100}%`}
+                >
+                  <span>{thing.name}</span>
+                </button>
+              ))}
+            {chapter.id === "making" && (
+              <div class="tabs">
+                {made.map((thing, i) => (
+                  <button
+                    type="button"
+                    class="tab"
+                    data-line={thing.line}
+                    data-href={thing.href}
+                    data-d={thing.d}
+                    aria-pressed={i === 0 ? "true" : "false"}
+                  >
+                    {thing.name}
+                  </button>
+                ))}
+              </div>
+            )}
+            {chapter.id === "groww" &&
+              stops.map((stop, i) => (
+                <button
+                  type="button"
+                  class:list={["halt", { over: i === 3 }]}
+                  aria-pressed="false"
+                  data-line={stop.line}
+                  style={`left:${(STOPS[i].x / WIDTH) * 100}%;top:${(STOPS[i].y / HEIGHT) * 100}%`}
+                >
+                  <span>{stop.name}</span>
+                </button>
+              ))}
+            {chapter.id === "guitar" && (
+              <div class="chords" aria-hidden="true">
+                <p class="serif">
+                  {PROGRESSION.map((name, i) => (
+                    <span class:list={{ now: i === 0 }}>{name}</span>
+                  ))}
+                </p>
+                <p class="beats">
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                </p>
+              </div>
+            )}
+            {dragged[chapter.id] && (
+              <div
+                class="play"
+                role="slider"
+                tabindex="0"
+                aria-label={dragged[chapter.id]}
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="0"
+              />
+            )}
+            {pressed.includes(chapter.id) && (
+              <button
+                type="button"
+                class="play"
+                aria-label={chapter.hint}
+                aria-pressed={held.includes(chapter.id) ? "false" : undefined}
+              />
+            )}
+            {["words", "next"].includes(chapter.id) && (
+              <div class="play" aria-hidden="true" />
+            )}
+            {chapter.id === "platform" &&
+              channels.map((channel, i) => (
+                <button
+                  type="button"
+                  class="channel"
+                  aria-pressed="false"
+                  data-line={channel.line}
+                  style={`top:${(LANES[i] / HEIGHT) * 100}%`}
+                >
+                  <span>{channel.name}</span>
+                </button>
+              ))}
+          </div>
+
+          <p class:list={["hint", { named: named.includes(chapter.id) }]}>
+            {named.includes(chapter.id) && (
+              <span class="which serif">
+                {chapter.id === "making" ? made[0].name : ""}
+              </span>
+            )}
+            <span class="said" aria-live="polite">
+              {chapter.id === "making" ? made[0].line : chapter.hint}
+            </span>
+            {chapter.id === "making" && (
+              <a class="more" href={made[0].href}>
+                See it
+              </a>
+            )}
+            {chapter.id === "guitar" && (
+              <span class="tempo" role="group" aria-label="Metronome">
+                Metronome
+                {[60, 80, 100].map((bpm) => (
+                  <button type="button" aria-pressed="false" data-bpm={bpm}>
+                    {bpm}
+                  </button>
+                ))}
+              </span>
+            )}
+            {chapter.id === "next" && (
+              <span class="after">
+                <a href="/">The rest of the site</a>
+                <a href={LINKS.email}>Email me</a>
+              </span>
+            )}
+          </p>
+        </section>
+      );
+    })}
+  </main>
+
+  <nav class="moves" aria-label="Chapters">
+    <button type="button" class="back" disabled>
+      Back
+    </button>
+    <button type="button" class="first" hidden>
+      Start
+    </button>
+    <span class="place" aria-live="polite"></span>
+    <button type="button" class="next">
+      Next: {chapters[1].title}
+    </button>
+  </nav>
+</Base>
+
+<script>
+  import "../scripts/story";
+</script>
+
+<style>
+  /* What keeps the Hatch line clear of the buttons at the foot. */
+  :global(:root) {
+    --foot: 3.75rem;
+    --side: max(var(--gutter), (100vw - 68rem) / 2);
+  }
+
+  /* One screen, one line. Each chapter is as wide as the window; the words
+     stand above the line, and the line becomes the chapter's drawing. */
+  .track {
+    /* The drawing takes the window's width, until it would take height that
+       the words need. What is left for them is the same on any screen. */
+    --w: min(100vw, 72rem, (100svh - 31.5rem) * 2.5);
+    display: flex;
+    height: 100svh;
+    overflow: auto hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .track:focus {
+    outline: none;
+  }
+
+  .chapter {
+    position: relative;
+    flex: 0 0 100%;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto 3.5rem;
+    padding: 5rem 0 5rem;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  .top,
+  .moves {
+    position: fixed;
+    inset-inline: var(--side);
+    z-index: 2;
+  }
+
+  .top {
+    top: 1.5rem;
+  }
+
+  .top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .sound {
+    padding-block: 0.375rem;
+    font-size: 0.875em;
+    color: var(--quiet);
+    cursor: pointer;
+  }
+
+  .top a {
+    font-size: 1.375rem;
+    font-weight: 600;
+    color: var(--brown);
+    text-decoration-color: transparent;
+  }
+
+  .words {
+    align-self: center;
+    width: 100%;
+    padding-inline: var(--side);
+  }
+
+  .words > p:not(.when) {
+    max-width: 38em;
+  }
+
+  .words p + p {
+    margin-top: 0.75rem;
+  }
+
+  .when {
+    font-size: clamp(1.1875rem, 1.1rem + 0.4vw, 1.375rem);
+    font-style: italic;
+    color: var(--quiet);
+  }
+
+  .title {
+    margin-bottom: 1rem;
+    font-size: clamp(2.75rem, 1.6rem + 4vw, 5rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--brown);
+  }
+
+  .hint {
+    padding: 0.75rem var(--side) 0;
+    font-size: 0.875em;
+    line-height: 1.4;
+    color: var(--quiet);
+  }
+
+  /* What was picked, by name, in the middle under the drawing it's in. */
+  .hint.named {
+    padding-top: 0.5rem;
+    font-size: 1em;
+    text-align: center;
+    text-wrap: balance;
+    color: var(--ink);
+  }
+
+  .which {
+    margin-right: 0.375rem;
+    font-size: 1.3em;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--brown);
+  }
+
+  .which:empty {
+    display: none;
+  }
+
+  .hint .more {
+    margin-left: 0.5rem;
+  }
+
+  #next .hint {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-content: start;
+    gap: 0.25rem 1.5rem;
+  }
+
+  .hint .after {
+    display: flex;
+    gap: 1.5rem;
+  }
+
+  /* The drawing, and the line running on from both of its ends to the
+     edges of the window, where the next chapter's picks it up. */
+  .stage {
+    position: relative;
+    width: var(--w);
+    aspect-ratio: 800 / 320;
+    margin-inline: auto;
+  }
+
+  .stage::before,
+  .stage::after {
+    content: "";
+    position: absolute;
+    top: 75%;
+    width: calc((100vw - var(--w)) / 2 + 1px);
+    height: 1.5px;
+    margin-top: -0.75px;
+    background: var(--brown);
+  }
+
+  .stage::before {
+    right: calc(100% - 1px + var(--cut, 0px));
+  }
+
+  .stage::after {
+    left: calc(100% - 1px);
+  }
+
+  #start .stage::before,
+  #next .stage::after {
+    display: none;
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: none;
+    stroke: var(--brown);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  path {
+    vector-effect: non-scaling-stroke;
+  }
+
+  /* The whole drawing is the thing to touch. Sideways swipes still move
+     between chapters unless the drawing is one you play by moving. */
+  .play {
+    position: absolute;
+    /* To the edges of the window, however wide the drawing is. */
+    inset: 0 calc((var(--w) - 100vw) / 2);
+    cursor: pointer;
+    touch-action: pan-x;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  [role="slider"].play,
+  #words .play,
+  #dars .play,
+  #next .play,
+  #guitar .play {
+    touch-action: none;
+  }
+
+  /* The line begins at a dot under the title. */
+  .begin {
+    position: absolute;
+    top: 75%;
+    left: calc(var(--side) - (100vw - var(--w)) / 2);
+    right: 0;
+    height: 1.5px;
+    margin-top: -0.75px;
+    background: var(--brown);
+    transform-origin: left;
+  }
+
+  .begin::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    background: var(--brown);
+    transform: translateY(-50%);
+  }
+
+  /* Calcutta: the carpool, between school and home. */
+  .shell,
+  .wheel circle {
+    fill: var(--bg);
+  }
+
+  .car {
+    stroke: var(--green);
+    stroke-width: 2;
+  }
+
+  .wheel {
+    transform: translate(var(--x), -12px) rotate(var(--turn, 0deg));
+  }
+
+  .radio {
+    opacity: 0;
+    transition: opacity 250ms ease;
+  }
+
+  .driving .radio {
+    opacity: 1;
+  }
+
+  .tv {
+    transition: fill 200ms ease;
+  }
+
+  .home .tv {
+    fill: color-mix(in srgb, var(--green) 45%, transparent);
+  }
+
+  /* Loud: the line, and its echoes. */
+  .echo-0 {
+    stroke-width: 2;
+  }
+
+  .echo-1 {
+    opacity: 0.4;
+  }
+
+  .echo-2 {
+    opacity: 0.2;
+  }
+
+  /* The words: birches. A pale trunk is a brown stroke with a mint one
+     inside it. */
+  .trunk {
+    stroke-width: 7;
+    stroke-linecap: butt;
+  }
+
+  .trunk.pale {
+    stroke: var(--bg);
+    stroke-width: 4;
+  }
+
+  .twigs {
+    stroke-width: 1;
+  }
+
+  .bark {
+    stroke-width: 1.5;
+  }
+
+  /* Odd jobs: a skipping stone. */
+  .hops {
+    stroke-dasharray: 2 6;
+  }
+
+  .ripple {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .stone,
+  .train,
+  .parcel,
+  .pen {
+    fill: var(--green);
+    stroke: none;
+  }
+
+  /* Groww: the route. */
+  .stop {
+    fill: var(--bg);
+  }
+
+  .halt {
+    position: absolute;
+    width: 24%;
+    height: 34%;
+    transform: translate(-50%, -30%);
+    cursor: pointer;
+    font-size: clamp(0.75rem, 0.6rem + 0.6vw, 1rem);
+    line-height: 1.2;
+    color: var(--quiet);
+  }
+
+  .halt span {
+    position: absolute;
+    inset: 52% 0 auto;
+  }
+
+  /* One platform: a lane to each channel, with its name set into it. */
+  .lane {
+    opacity: 0.55;
+    transition: opacity 200ms ease;
+  }
+
+  .lane.on {
+    opacity: 1;
+    stroke: var(--green);
+    stroke-width: 2.5;
+  }
+
+  .parcel {
+    opacity: 0;
+  }
+
+  .channel {
+    position: absolute;
+    left: 50%;
+    width: 48%;
+    height: 16.25%;
+    transform: translate(-50%, -50%);
+    cursor: pointer;
+    font-size: clamp(0.8125rem, 0.6rem + 0.7vw, 1.125rem);
+    line-height: 1;
+    color: var(--ink);
+  }
+
+  .channel span {
+    padding-inline: 0.625rem;
+    background: var(--bg);
+  }
+
+  .channel[aria-pressed="true"] {
+    color: var(--green-deep);
+  }
+
+  /* The line falls away beside the last stop, so its name goes above. */
+  .halt.over span {
+    inset: auto 0 86%;
+  }
+
+  .halt[aria-pressed="true"] {
+    color: var(--ink);
+  }
+
+  /* Learning again: bricks, his and the help's. */
+  .brick {
+    opacity: 0;
+    fill: var(--bg);
+    transform: translateY(-70px);
+    transform-box: fill-box;
+    transform-origin: center;
+    transition:
+      opacity 180ms ease,
+      transform 380ms cubic-bezier(0.3, 0, 0.3, 1);
+  }
+
+  .brick.help {
+    stroke: var(--green);
+    fill: color-mix(in srgb, var(--green) 14%, var(--bg));
+  }
+
+  .brick.laid {
+    opacity: 1;
+    transform: none;
+  }
+
+  .brick.help.laid {
+    transform: translateX(var(--off)) rotate(var(--lean));
+  }
+
+  .straight .brick.help.laid {
+    transform: none;
+  }
+
+  /* I make things: their names along the line, like tabs. */
+  .tabs {
+    position: absolute;
+    inset: 78.5% 0 auto;
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    pointer-events: none;
+  }
+
+  @media (max-width: 39.999rem) {
+    .tabs {
+      grid-template-columns: repeat(5, 1fr);
+    }
+
+    /* Two rows of names, so what's under them starts lower. */
+    #making .hint.named {
+      padding-top: 0.875rem;
+    }
+  }
+
+  .tab {
+    font-size: clamp(0.75rem, 0.58rem + 0.45vw, 1rem);
+    line-height: 1.6;
+    color: var(--quiet);
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: max(1px, 0.05em);
+    text-underline-offset: 0.25em;
+  }
+
+  .tab[aria-pressed="true"] {
+    color: var(--green-deep);
+    text-decoration-color: currentColor;
+  }
+
+  .thing {
+    stroke-width: 2;
+  }
+
+  /* The guitar: the chord to play, and the beat. */
+  .chords {
+    position: absolute;
+    inset: 5% 0 auto;
+    display: grid;
+    justify-items: center;
+    gap: 0.375rem;
+    pointer-events: none;
+  }
+
+  .chords .serif {
+    display: flex;
+    gap: clamp(0.875rem, 3.4vw, 2.75rem);
+    font-size: clamp(1.1875rem, 0.8rem + 1.6vw, 2rem);
+    line-height: 1.1;
+    color: var(--brown);
+  }
+
+  .chords span {
+    opacity: 0.4;
+    transition: opacity 120ms ease;
+  }
+
+  .chords .now {
+    opacity: 1;
+  }
+
+  .beats {
+    display: flex;
+    gap: 0.625rem;
+  }
+
+  .beats i {
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border: 1px solid var(--brown);
+    border-radius: 50%;
+  }
+
+  .beats .now {
+    border-color: var(--green);
+    background: var(--green);
+  }
+
+  .tempo {
+    display: inline-flex;
+    gap: 0.25rem;
+    align-items: baseline;
+    margin-left: 1.25rem;
+    white-space: nowrap;
+  }
+
+  .tempo button {
+    padding: 0.375rem;
+    margin-block: -0.375rem;
+    color: var(--green);
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+
+  .tempo button[aria-pressed="true"] {
+    text-decoration-color: currentColor;
+  }
+
+  /* Who knows: the whole screen is paper. */
+  #next {
+    cursor: crosshair;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  #next .play {
+    display: none;
+  }
+
+  .drawn {
+    stroke: var(--green);
+    stroke-width: 2.5;
+  }
+
+  /* A tap on the drawing goes by where it fell, so these leave it to the
+     plate under them. The keyboard still reaches each by name. */
+  .loop,
+  .halt,
+  .tab,
+  .channel {
+    pointer-events: none;
+  }
+
+  .play:focus-visible {
+    outline-offset: -4px;
+  }
+
+  .web {
+    stroke-width: 1;
+    opacity: 0.55;
+  }
+
+  .lights circle {
+    fill: var(--green);
+    stroke: none;
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+
+  .lit .lights circle {
+    opacity: 1;
+    transition-delay: calc(var(--i) * 22ms);
+  }
+
+  .loop {
+    position: absolute;
+    top: 75%;
+    width: 18%;
+    height: 40%;
+    transform: translate(-50%, -62%);
+    cursor: pointer;
+    font-size: clamp(0.75rem, 0.6rem + 0.6vw, 1rem);
+    color: var(--quiet);
+  }
+
+  .loop span {
+    position: absolute;
+    inset: auto 0 0;
+  }
+
+  .loop::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 38%;
+    width: calc(var(--w) * 0.09);
+    height: calc(var(--w) * 0.09);
+    border-radius: 50%;
+    background: var(--green);
+    opacity: 0;
+    transform: translateX(-50%) scale(0.6);
+    transition:
+      opacity 160ms ease,
+      transform 200ms ease-out;
+  }
+
+  .loop[aria-pressed="true"] {
+    color: var(--ink);
+  }
+
+  .loop[aria-pressed="true"]::before {
+    opacity: 1;
+    transform: translateX(-50%) scale(0.8);
+  }
+
+  .stripe {
+    stroke-width: 6;
+    /* A round end would show past the edge, in the next chapter. */
+    stroke-linecap: butt;
+  }
+
+  text {
+    font-family: var(--font-urdu);
+    font-size: 84px;
+    text-anchor: middle;
+    fill: var(--brown);
+    stroke: none;
+    transition:
+      transform 450ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 220ms ease;
+  }
+
+  .joined-word {
+    font-size: 110px;
+    opacity: 0;
+  }
+
+  .joined .letters text {
+    opacity: 0;
+    transform: translateX(var(--to));
+  }
+
+  .joined .joined-word {
+    opacity: 1;
+    transition-delay: 0ms, 160ms;
+  }
+
+  .leaf {
+    stroke-width: 1.1;
+  }
+
+  .moves {
+    bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .place {
+    white-space: nowrap;
+  }
+
+  .moves button {
+    white-space: nowrap;
+    padding-block: 0.625rem;
+    color: var(--green);
+    text-decoration: underline;
+    text-decoration-thickness: max(1px, 0.05em);
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+
+  .moves .back:disabled {
+    display: none;
+  }
+
+  @media (max-width: 39.999rem) {
+    .moves {
+      gap: 0.75rem;
+    }
+
+    .hint.named {
+      padding-top: 0.375rem;
+      font-size: 0.875em;
+      line-height: 1.35;
+    }
+  }
+
+  .place {
+    margin-left: auto;
+    font-size: 0.875em;
+    color: var(--quiet);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .moves button:hover {
+      color: var(--green-deep);
+    }
+
+    .top a:hover {
+      text-decoration-color: currentColor;
+    }
+  }
+
+  /* As a chapter arrives, the line draws its picture. Without scripts it
+     is already there. */
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    svg {
+      clip-path: inset(-60% 100% -60% 0);
+      transition: clip-path 1.2s cubic-bezier(0.5, 0, 0.2, 1);
+    }
+
+    .seen svg {
+      clip-path: inset(-60% -2% -60% 0);
+    }
+
+    /* This one can be drawn on anywhere. */
+    #next.seen svg {
+      clip-path: inset(-400% -200%);
+    }
+
+    .late {
+      opacity: 0;
+      transition: opacity 500ms ease 700ms;
+    }
+
+    .seen .late {
+      opacity: 1;
+    }
+
+    .seen .web {
+      opacity: 0.55;
+    }
+  }
+
+  /* On a phone the longest caption takes three lines. */
+  @media (max-width: 39.999rem) {
+    .chapter {
+      grid-template-rows: minmax(0, 1fr) auto 5.25rem;
+      padding-bottom: 4rem;
+    }
+  }
+
+  /* Short windows give the words the room. */
+  @media (max-height: 44rem) {
+    .chapter {
+      padding-block: 3.75rem 3.75rem;
+    }
+
+    .title {
+      margin-bottom: 0.625rem;
+      font-size: 2.25rem;
+    }
+
+    .words > p {
+      font-size: 1.0625rem;
+      line-height: 1.45;
+    }
+
+    .track {
+      --w: min(100vw, max(18rem, (100svh - 24.5rem) * 2.5));
+    }
+  }
+
+  /* A phone on its side: the chapter scrolls. */
+  @media (max-height: 30rem) {
+    .chapter {
+      grid-template-rows: auto auto auto;
+      overflow-y: auto;
+    }
+  }
+</style>

@@ -1,0 +1,156 @@
+{
+  "martin": [
+    {
+      "midi": 40,
+      "start": 0.12,
+      "length": 4.4,
+      "cents": -6
+    },
+    {
+      "midi": 43,
+      "start": 4.64,
+      "length": 4.25,
+      "cents": -5
+    },
+    {
+      "midi": 46,
+      "start": 9.01,
+      "length": 4.1,
+      "cents": -8
+    },
+    {
+      "midi": 49,
+      "start": 13.23,
+      "length": 3.95,
+      "cents": -8
+    },
+    {
+      "midi": 52,
+      "start": 17.3,
+      "length": 3.8,
+      "cents": -4
+    },
+    {
+      "midi": 55,
+      "start": 21.22,
+      "length": 3.65,
+      "cents": -5
+    },
+    {
+      "midi": 58,
+      "start": 24.99,
+      "length": 3.5,
+      "cents": -10
+    },
+    {
+      "midi": 61,
+      "start": 28.61,
+      "length": 3.35,
+      "cents": -9
+    },
+    {
+      "midi": 64,
+      "start": 32.08,
+      "length": 3.2,
+      "cents": -11
+    },
+    {
+      "midi": 68,
+      "start": 35.4,
+      "length": 3,
+      "cents": -11
+    },
+    {
+      "midi": 71,
+      "start": 38.52,
+      "length": 2.85,
+      "cents": -12
+    },
+    {
+      "midi": 74,
+      "start": 41.49,
+      "length": 2.7,
+      "cents": -14
+    },
+    {
+      "midi": 77,
+      "start": 44.31,
+      "length": 2.55,
+      "cents": -12
+    },
+    {
+      "midi": 80,
+      "start": 46.98,
+      "length": 2.4,
+      "cents": -13
+    },
+    {
+      "midi": 83,
+      "start": 49.5,
+      "length": 2.4,
+      "cents": -15
+    }
+  ],
+  "archtop": [
+    {
+      "midi": 48,
+      "start": 0.12,
+      "length": 1.7,
+      "cents": -7
+    },
+    {
+      "midi": 51,
+      "start": 1.94,
+      "length": 1.7,
+      "cents": -1
+    },
+    {
+      "midi": 54,
+      "start": 3.76,
+      "length": 1.7,
+      "cents": 2
+    },
+    {
+      "midi": 57,
+      "start": 5.58,
+      "length": 1.7,
+      "cents": -3
+    },
+    {
+      "midi": 60,
+      "start": 7.4,
+      "length": 1.7,
+      "cents": -1
+    },
+    {
+      "midi": 63,
+      "start": 9.22,
+      "length": 1.7,
+      "cents": 0
+    },
+    {
+      "midi": 66,
+      "start": 11.04,
+      "length": 1.7,
+      "cents": 5
+    },
+    {
+      "midi": 69,
+      "start": 12.86,
+      "length": 1.7,
+      "cents": -2
+    },
+    {
+      "midi": 72,
+      "start": 14.68,
+      "length": 1.7,
+      "cents": -2
+    },
+    {
+      "midi": 75,
+      "start": 16.5,
+      "length": 1.7,
+      "cents": 3
+    }
+  ]
+}
