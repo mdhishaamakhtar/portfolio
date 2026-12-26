@@ -54,14 +54,34 @@ Three columns on a page up to 76rem wide: a rail, the body, and notes.
 - **Links:** green with a solid green underline (1px, offset 0.2em), deep green on hover and on tap, instantly. The list of sections at the top is ink, underlined on hover.
 - **Bi rule:** three 2px stripes, 3.25rem wide, beside "Bi, and proud of it." in italic Cormorant under the name.
 - **Colophon:** italic Cormorant in the quiet colour; the © line first, the disclaimer last.
-- **404:** his name, a serif heading and the colophon.
+- **404:** his name, a serif heading, the way home (see Easter Eggs) and the colophon.
 
 ## Motion
 
-Almost none: no entrance effects and no smooth scrolling. Two things move, both in answer to the reader.
+Almost none: no entrance effects and no smooth scrolling. Two things move, both in answer to the reader. The Easter eggs below may move as well, because a visitor set them off.
 
 - **Jumping to a section** from the list at the top, or to a project from the index in the rail. An instant jump gives no sense of having travelled, and scrolling the whole way smears the page past. So the page cuts to 200px short of the section and eases the rest into place over 450ms with a strong ease-out (`1 - (1 - t)^5`), from the direction it came. Any wheel, touch, key or press takes over at once. With reduced motion it is a plain jump. The script is at the foot of `index.astro`.
 - **The underline** in both lists fades in over 150ms, on hover and when its section becomes the current one. Two IntersectionObservers do the watching, so nothing runs while the page scrolls.
+
+## Easter Eggs
+
+The page shows and hints at none of these until they are set off: no pointer cursor, no focus stop, no styling. A recruiter sees the page described above. Each works on a laptop and on a phone.
+
+| Egg                 | On a laptop                                                            | On a phone                  | What happens                                                                                                                                                                              |
+| ------------------- | ---------------------------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **harf**            | Type "harf", or click حرف beside Harf Studios three times              | Tap حرف three times         | ح, ر and ف slide together, right to left, and become the joined word, large and brown. It is set as a word, so the letters take their joined shapes.                                      |
+| **flap**            | Type "flap", or click the name Stochastick three times                 | Tap Stochastick three times | A small bird hops over candlesticks that rise from a rule. Typed, it picks the rule above Projects if that is in view, or else the nearest to the middle; tapped, the nearest to the tap. |
+| **Journeys**        | `journeys.flush()` in the console, or click the name Groww three times | Tap Groww three times       | Sixty minutes in a row empty until five are left. The console tells the same story in text.                                                                                               |
+| **Selection**       | Select text                                                            | Long-press text             | Each new selection takes the next stripe of the bi flag, at 36%, which keeps the ink above 4.5:1.                                                                                         |
+| **Hatch**           | Stay for five minutes                                                  | The same                    | A line in the colophon's voice arrives at the foot of the window and leaves after ten seconds.                                                                                            |
+| **404**             | Any wrong address                                                      | The same                    | A chain of links home, after Iris: `/hach`, Hatch, Projects, Home. It matches the path to real sections and projects by edit distance.                                                    |
+| **Console, robots** | Open the console, or read `/robots.txt`                                | `/robots.txt`               | A hello.                                                                                                                                                                                  |
+
+- **Drawing:** transform and opacity only, `aria-hidden`, `pointer-events: none`, and removed afterwards. harf and Journeys lay a sheet of the page's own mint over the window (97%); scrolling, a press or Escape takes it away. The bird keeps to the empty space above its rule. The drawing code is fetched only when an egg is set off.
+- **Hatch's line** is the one that can be read and clicked, so it is a polite status with a link, and it stays while hovered or focused. The time it is due is kept in `sessionStorage`, so a reload or another page doesn't put it off, and it comes once a visit. If it falls due in a background tab it waits for the visitor to come back, and says so.
+- **Reduced motion:** the finished word, the chart with the bird above it, and the finished row of minutes appear and go, without moving.
+- **Taps:** three within 450ms of each other, in one place. A finger that moves, holds or scrolls doesn't count.
+- **Where:** words in `src/data/eggs.ts`, logic in `src/lib/eggs.ts`, `hatch.ts` and `way-home.ts`, drawing in `src/scripts/`.
 
 ## Social Card and Icons
 

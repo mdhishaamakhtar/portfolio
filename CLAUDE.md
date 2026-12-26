@@ -27,6 +27,7 @@ Run `npm run quality` before declaring any change done. CI runs the same steps.
 ```
 src/
   consts.ts              Site metadata: name, title, description, links, OG image alt
+  data/eggs.ts           What the Easter eggs say
   data/profile.ts        Every word on the page (intro, about, work, projects, ...)
   layouts/Base.astro     <head>: SEO, OG/Twitter, icons, fonts, JSON-LD; the page column
   pages/index.astro      The page: row of sections, intro, <Section>s, colophon, and the section-jump script
@@ -36,6 +37,9 @@ src/
   pages/favicon.ico.ts, apple-touch-icon.png.ts, icon-512.png.ts   Rasterised from public/favicon.svg
   pages/robots.txt.ts, llms.txt.ts, manifest.webmanifest.ts
   components/Section.astro, Colophon.astro, LinkedText.astro
+  lib/anchors.ts         Every section and project anchor on the home page
+  lib/eggs.ts, hatch.ts, way-home.ts   The Easter eggs' logic, pure and tested
+  scripts/               The Easter eggs in the browser (eggs.ts listens, the rest draw)
   lib/schema.ts          JSON-LD graph: WebSite, ProfilePage, Person, Organizations, ScholarlyArticle
   lib/social-image.ts    The OG card layout
   lib/icons.ts           Icon rasteriser and a tiny ICO encoder
@@ -53,7 +57,7 @@ Components only arrange content. To change copy, edit `src/data/profile.ts` or `
 - **Type:** headings in serif, body in sans. Cormorant Garamond (500 and 600, with italics, via `.serif`) for the name, the one-sentence introduction under it, and section and entry names. Ysabeau Office (400 and 600, plus 400 italic) for everything read at length, About and Contact included, at about 18px on phones and 20px on laptops. Noto Nastaliq Urdu only for the word حرف next to Harf Studios and its three letters in the notes there. The name is the largest thing on the page (one line, `min(4.5rem, 100cqi / 7.8)`); the introduction under it is one plain sentence at a modest size, not a headline.
 - **Identity:** engineer first. **No Islamic or Mughal visual motifs** (arches, gold flecks, manuscript ornament). Urdu appears only in the Harf context. Keep the bi-flag triple rule and "Bi, and proud of it." under the name.
 - **Harf** is one entry under Work, with a description. No book cover or product images. Vaniya's name links to her Instagram and does not appear in the intro line.
-- **Almost no animation.** No entrance effects and no smooth scrolling; scrolling must stay at full frame rate. The two exceptions answer the reader: the short eased landing when the row of sections or the index of projects jumps to one (script at the foot of `index.astro`), and the underline fade in both. Both respect reduced motion.
+- **Almost no animation.** No entrance effects and no smooth scrolling; scrolling must stay at full frame rate. The two exceptions answer the reader: the short eased landing when the row of sections or the index of projects jumps to one (script at the foot of `index.astro`), and the underline fade in both. Both respect reduced motion. Easter eggs may move too, because the visitor set them off (`DESIGN.md` lists them); nothing about them may show, or be hinted at, before that.
 - **Navigation:** on a wide screen, a plain row of the main sections stays at the top of the window and marks the current one, and the projects are listed by name in the rail beside them. Phones and tablets have none; the owner tried a menu there and dropped it. Don't add one back.
 - **Bullets:** the thin brown dash defined in `index.astro` (`.points`), not discs.
 - **Links:** names of jobs and projects are plain text; their links live in the notes column.

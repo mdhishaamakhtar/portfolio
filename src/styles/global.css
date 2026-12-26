@@ -112,8 +112,12 @@
     color: var(--green-deep);
   }
 
+  /* Green, until scripts/eggs.ts sets --selection. */
   ::selection {
-    background: color-mix(in oklab, var(--green) 28%, transparent);
+    background: var(
+      --selection,
+      color-mix(in oklab, var(--green) 28%, transparent)
+    );
     color: var(--ink);
   }
 

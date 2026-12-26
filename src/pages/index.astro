@@ -19,6 +19,7 @@ import {
   work,
   writing,
 } from "../data/profile";
+import { slug } from "../lib/anchors";
 import { profileGraph } from "../lib/schema";
 
 const portraitUrl = new URL("/portrait.jpg", SITE_URL).href;
@@ -44,9 +45,6 @@ const contents = [
 // Hyphenated words in the introduction ("co-founder") are kept whole, so a
 // narrow column never breaks one at its hyphen. Odd parts are those words.
 const ledeParts = hero.lede.split(/(\S+-\S+)/);
-
-// Each project's name is an anchor (#hatch), so one can be linked to directly.
-const slug = (name: string) => name.toLowerCase().replaceAll(" ", "-");
 
 const span = (start: string, end: string) =>
   start === end ? start : `${start} – ${end}`;
@@ -354,6 +352,10 @@ const projectLinks: Record<string, { text: string; name: string }> = {
 
   <Colophon />
 </Base>
+
+<script>
+  import "../scripts/eggs";
+</script>
 
 <script>
   /*
