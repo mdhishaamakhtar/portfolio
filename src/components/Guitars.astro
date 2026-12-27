@@ -7,8 +7,8 @@
  * has where everything is.
  */
 import { type Chord, hand, PROGRESSION, SHAPES } from "../lib/chords";
-import quiltHead from "../assets/guitar/quilt-head.webp";
-import quiltTop from "../assets/guitar/quilt-top.webp";
+import flameHead from "../assets/guitar/flame-head.webp";
+import flameTop from "../assets/guitar/flame-top.webp";
 import { guitars } from "../data/story";
 import {
   BIRDS,
@@ -54,6 +54,11 @@ const beyond = (neck: Neck, posts: [number, number][]) =>
   posts
     .map(([x, y], i) => `M${neck.nut} ${stringAt(neck, i, neck.nut)}L${x} ${y}`)
     .join("");
+const hexagon = (x: number, y: number, r: number) =>
+  `M${[0, 1, 2, 3, 4, 5]
+    .map((k) => (k * Math.PI) / 3)
+    .map((a) => `${n(x + Math.cos(a) * r)} ${n(y + Math.sin(a) * r)}`)
+    .join("L")}Z`;
 const dots = (neck: Neck, frets: number[]) =>
   frets.map((fret, i) => {
     const x = spaceAt(neck, fret);
@@ -64,10 +69,6 @@ const dots = (neck: Neck, frets: number[]) =>
 /** Which side of the head a key is on. */
 const way = (y: number) => (y < MIDDLE ? -1 : 1);
 const necks = { electric: PRS.neck, martin: FENDER.neck, spanish: YAMAHA.neck };
-const pickups = [
-  { x: 265, w: 92 },
-  { x: 443, w: 94 },
-];
 const [lx, ly, lw, lh] = LENS.box;
 const ring = rosette(YAMAHA.hole.r);
 /** Short flecks along the grain: open pores, in rosewood and walnut. */
@@ -90,11 +91,10 @@ const pores = (
 };
 /** What the PRS has to turn: where each is, and what it says beside it. */
 const knobs = [
-  { id: "volume", at: PRS.at([541, 215]) },
-  { id: "tone", at: PRS.at([715, 167]) },
+  { id: "volume", at: PRS.volume },
+  { id: "tone", at: PRS.tone },
 ];
-const lever = PRS.at([740, 266]);
-const controls = [...knobs, { id: "pickup", at: lever }];
+const controls = [...knobs, { id: "pickup", at: PRS.lever }];
 ---
 
 <div class="guitars" data-now={guitars[0].id}>
@@ -111,8 +111,32 @@ const controls = [...knobs, { id: "pickup", at: lever }];
         <stop offset="0.5" stop-color="#d6d8d4"></stop>
         <stop offset="1" stop-color="#ece6da"></stop>
       </linearGradient>
+      <linearGradient id="p-nickel" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f4f0e2"></stop>
+        <stop offset="0.45" stop-color="#cdc6b1"></stop>
+        <stop offset="0.6" stop-color="#9d9683"></stop>
+        <stop offset="1" stop-color="#ddd7c4"></stop>
+      </linearGradient>
+      <linearGradient id="p-shaft" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#7d8385"></stop>
+        <stop offset="0.35" stop-color="#f5f6f5"></stop>
+        <stop offset="1" stop-color="#82888a"></stop>
+      </linearGradient>
+      <linearGradient id="p-button" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#d9c08a"></stop>
+        <stop offset="0.45" stop-color="#eedaab"></stop>
+        <stop offset="1" stop-color="#f6e7c2"></stop>
+      </linearGradient>
+      <linearGradient id="p-scoop" x1="0.2" y1="0" x2="0.6" y2="1">
+        <stop offset="0" stop-color="#7d1021"></stop>
+        <stop offset="0.45" stop-color="#97182f"></stop>
+        <stop offset="1" stop-color="#c4172f"></stop>
+      </linearGradient>
       <clipPath id="p-face">
         <path d={PRS.head}></path>
+      </clipPath>
+      <clipPath id="p-cut">
+        <path d={PRS.scoop}></path>
       </clipPath>
       <clipPath id="p-top">
         <path d={PRS.body}></path>
@@ -120,106 +144,188 @@ const controls = [...knobs, { id: "pickup", at: lever }];
     </defs>
     <path
       class="line"
-      d="M0 240C16 240 4 204 15 184M787 160C800 164 786 240 800 240"
+      d="M0 240C16 240 2 206 14.500 181M787 160C800 164 786 240 800 240"
     ></path>
-    <g clip-path="url(#p-top)">
-      {/* The wood: made by `scripts/build-quilt.mjs`, in the same box. */}
-      <image href={quiltTop.src} x="432" y="14" width="364" height="288" />
-      <path
-        class="gleam"
-        d="M440 262C470 268 492 252 520 243M470 70C486 70 502 82 524 87M560 74C600 58 640 36 690 40C720 42 742 62 756 86"
-      ></path>
-      <path d={PRS.body} fill="none" stroke="#f1e3c4" stroke-width="4.4"></path>
-    </g>
-    <path class="edge" d={PRS.body}></path>
+    {/* The buttons its strap goes on, one on the horn and one at the end. */}
     {[
-      [436, 239],
-      [789, 160],
+      [429.6, 228.4],
+      [787, 157],
     ].map(([x, y]) => (
       <circle
         cx={x}
         cy={y}
-        r="3"
+        r="3.4"
         fill="url(#p-chrome)"
         stroke="#5b6062"
         stroke-width="0.6"
       />
     ))}
-    {pickups.map(({ x, w }, which) => {
-      const [x0, y0] = PRS.at([x, 283]);
-      const [x1, y1] = PRS.at([x + w, 469]);
-      const [mx, my] = [(x0 + x1) / 2, (y0 + y1) / 2];
+    <g clip-path="url(#p-top)">
+      {/* The wood: made by `scripts/build-flame.mjs`, in the same box. */}
+      <image href={flameTop.src} x="428" y="22" width="362" height="270" />
+      {/* The top is carved, so the light follows its edge round. */}
+      <path
+        class="gloss"
+        d="M446 246C478 251 508 239 530 233C552 228 574 233 598 247C622 262 640 272 662 279C640 274 618 265 594 251C572 238 552 232 532 237C508 243 478 255 446 246Z"
+      ></path>
+      <path
+        class="gloss"
+        d="M489 64C508 62 530 78 554 82.500C578 85 600 70 622 56C602 73 580 88.500 554 87C530 84 510 70 489 64Z"
+      ></path>
+      <path
+        class="gloss"
+        d="M722 44C746 60 764 92 770 128C760 96 744 66 722 44Z"
+      ></path>
+      {/* Where the stain stops, the maple shows. */}
+      <path
+        class="maple"
+        d="M431 236C432 228 438 226.500 444 225.600C464 224 478 212 487 200C492 192 494.500 186 495 180"
+      ></path>
+      <path
+        class="maple thin"
+        d="M477 79C475 68 488 59 502 60.500C522 65 536 78 558 79C590 78 612 48 646 35C662 28.500 676 26 692 25.800"
+      ></path>
+    </g>
+    {/* The scoop in the horn: plain red, and smooth. */}
+    <path d={PRS.scoop} fill="url(#p-scoop)"></path>
+    <g clip-path="url(#p-cut)">
+      <path
+        class="gloss"
+        d="M496 101C504 96.500 512 95 521 96V108C514 113 507 116 501.500 122Z"
+      ></path>
+      <path
+        d="M476.900 75.400C493 74 506 79 514 87.400C524 99 523 114 503.400 132.800"
+        fill="none"
+        stroke="#e8687c"
+        stroke-width="1.6"
+        opacity="0.55"
+      ></path>
+    </g>
+    <path
+      class="edge"
+      d={PRS.body}
+      style="stroke:#3b0a11;stroke-width:1"
+    ></path>
+    {PRS.pickups.map(({ x, w }, which) => {
+      const [mx, my] = [x + w / 2, MIDDLE - 0.3];
+      const [top, foot] = [my - 34.4, my + 34.4];
       return (
         <g class="pickup" data-which={which}>
           <path
-            d={`M${x0} ${y0 + 3}Q${mx} ${y0 - 2} ${x1} ${y0 + 3}V${y1 - 3}Q${mx} ${y1 + 2} ${x0} ${y1 - 3}Z`}
-            fill="#f3ecd2"
+            d={`M${x} ${n(top + 3)}Q${x} ${n(top)} ${n(x + 3)} ${n(top - 0.8)}Q${n(mx)} ${n(top - 5.4)} ${n(x + w - 3)} ${n(top - 0.8)}Q${n(x + w)} ${n(top)} ${n(x + w)} ${n(top + 3)}V${n(foot - 3)}Q${n(x + w)} ${n(foot)} ${n(x + w - 3)} ${n(foot + 0.8)}Q${n(mx)} ${n(foot + 5.4)} ${n(x + 3)} ${n(foot + 0.8)}Q${x} ${n(foot)} ${x} ${n(foot - 3)}Z`}
+            fill="#f3eed2"
             stroke="#8d8468"
             stroke-width="0.7"
           />
           {[-1, 1].map((side) => (
             <>
               <rect
-                x={n(mx + (side < 0 ? -14.2 : 0.2))}
-                y={n(my - 26.6)}
-                width="14"
-                height="53.2"
-                rx="6"
-                fill="#17161a"
-                stroke="#38363d"
+                x={n(mx + (side < 0 ? -15 : 0.2))}
+                y={n(my - 26.8)}
+                width="14.8"
+                height="53.6"
+                rx="7"
+                fill="#17191b"
+                stroke="#3a4042"
                 stroke-width="0.6"
               />
               {six.map((i) => (
-                <>
-                  <circle
-                    class="pole"
-                    cx={n(mx + side * 7.4)}
-                    cy={stringAt(PRS.neck, i, mx)}
-                    r="1.8"
-                  />
-                  <path
-                    d={`M${n(mx + side * 7.4 - 1.1)} ${n(stringAt(PRS.neck, i, mx) - 0.8)}l2.2 1.600`}
-                    stroke="#33363a"
-                    stroke-width="0.5"
-                  />
-                </>
-              ))}
-              {[-1, 1].map((end) => (
                 <circle
-                  cx={n(mx + side * 14.4)}
-                  cy={n(my + end * 31.4)}
-                  r="1.2"
-                  fill="#a39c84"
+                  class="pole"
+                  cx={n(mx + side * 7.3)}
+                  cy={stringAt(PRS.neck, i, mx)}
+                  r="1.9"
                 />
               ))}
+              {/* The row that screws up and down is the outer one on each. */}
+              {side === (which ? 1 : -1) &&
+                six.map((i) => (
+                  <path
+                    d={`M${n(mx + side * 7.3)} ${n(stringAt(PRS.neck, i, mx) - 1.7)}v3.4`}
+                    stroke="#33363a"
+                    stroke-width="0.6"
+                  />
+                ))}
             </>
           ))}
+          {[-1, 1].map((end) =>
+            [-1, 0, 1].map((side) => (
+              <circle
+                cx={n(mx + side * 14.8)}
+                cy={n(my + end * (side ? 32.6 : 31.4))}
+                r={side ? 1.4 : 1.7}
+                fill="url(#p-nickel)"
+                stroke="#857d66"
+                stroke-width="0.4"
+              />
+            )),
+          )}
         </g>
       );
     })}
+    {/* The bridge: a plate on six screws, and a saddle to a string. */}
     <path
-      d="M632 131H645L647 124H661Q663 124 663 127V184Q663 186.5 660 186.500H632Q630.5 186.5 630.5 185V132.500Q630.5 131 632 131Z"
-      fill="#5a5e61"
-      stroke="#2b2d2f"
+      d="M633.500 132.500H646C648.500 132.500 649 130 649.500 128C650.200 125 651.500 123.700 653.500 123.700H665.500Q667.500 123.700 667.500 126V187Q667.500 189.500 665 189.500H633.500Z"
+      fill="url(#p-nickel)"
+      stroke="#4a463b"
       stroke-width="0.8"
     ></path>
-    <circle cx="654" cy="129.5" r="2.8" fill="#1d1e20"></circle>
+    <path
+      d="M660 136.500H663.500Q665 136.500 665 138V184Q665 186 663 186H660Z"
+      fill="#5d5849"
+    ></path>
+    <circle
+      cx="658.5"
+      cy="130.4"
+      r="3"
+      fill="#1c1e1d"
+      stroke="#f4f0e2"
+      stroke-width="0.9"
+    ></circle>
     {six.map((i) => {
       const y = stringAt(PRS.neck, i, 642.5);
       return (
         <>
+          <circle
+            cx="637"
+            cy={y}
+            r="2.4"
+            fill="url(#p-nickel)"
+            stroke="#77705c"
+            stroke-width="0.4"
+          />
+          <path
+            d={`M635.900 ${n(y - 1.1)}l2.200 2.200m0 -2.200l-2.200 2.200`}
+            stroke="#5d5849"
+            stroke-width="0.6"
+          />
+          <path
+            d={`M660.500 ${y}h4.500`}
+            stroke="#d9d3bf"
+            stroke-width="2.6"
+            stroke-dasharray="0.6 0.35"
+          />
           <rect
-            x="639"
-            y={n(y - 3.5)}
+            x="642"
+            y={n(y - 3.7)}
             width="18"
-            height="7"
-            rx="1"
-            fill="url(#p-chrome)"
-            stroke="#4b4f51"
+            height="7.4"
+            rx="0.8"
+            fill="#c8c1ac"
+            stroke="#6d6754"
             stroke-width="0.5"
           />
-          <circle cx="650.5" cy={y} r="1.5" fill="#2b2d2f" />
-          <circle cx="634.6" cy={y} r="1.7" fill="url(#p-chrome)" />
+          {[-1, 1].map((side) => (
+            <circle cx="645" cy={n(y + side * 2.3)} r="0.9" fill="#3b382e" />
+          ))}
+          <path
+            d={`M643 ${y}H651`}
+            stroke="#8b846f"
+            stroke-width="1.2"
+            stroke-linecap="round"
+          />
+          <circle cx="652.4" cy={y} r="2" fill="#2a2923" />
+          <circle cx="668.4" cy={y} r="1.3" fill="#e6e0cc" />
         </>
       );
     })}
@@ -251,26 +357,19 @@ const controls = [...knobs, { id: "pickup", at: lever }];
         </g>
       </g>
     ))}
-    {[
-      [620, 174],
-      [651, 173],
-    ].map((p) => {
-      const [x, y] = PRS.at(p as [number, number]);
-      return (
-        <>
-          <circle
-            cx={x}
-            cy={y}
-            r="3.4"
-            fill="url(#p-chrome)"
-            stroke="#3a3c3e"
-            stroke-width="0.6"
-          />
-          <circle cx={x} cy={y} r="1.5" fill="#1d1e20" />
-        </>
-      );
-    })}
-    <g transform={`translate(${lever[0]} ${lever[1]})`}>
+    {PRS.splits.map(([x, y]) => (
+      <g transform={`translate(${x} ${y})`}>
+        <path
+          d="M-3.600 0L-1.800 -3.200H1.800L3.600 0L1.800 3.200H-1.800Z"
+          fill="url(#p-nickel)"
+          stroke="#4a463b"
+          stroke-width="0.6"
+        />
+        <circle r="1.9" fill="#1d1e20" />
+        <circle cx="0.7" cy="1" r="0.9" fill="#f4f0e2" />
+      </g>
+    ))}
+    <g transform={`translate(${PRS.lever[0]} ${PRS.lever[1]})`}>
       <circle
         r="7"
         fill="url(#p-chrome)"
@@ -298,33 +397,66 @@ const controls = [...knobs, { id: "pickup", at: lever }];
         <path d="M-1.200 -8V-13.500" class="shine" />
       </g>
     </g>
+    {/* The keys. Their shafts go in under the head, so none stands off it. */}
     {PRS.keys.map(([x, y]) => (
       <g transform={`translate(${x} ${y}) scale(1 ${way(y)})`}>
-        <path class="stem" d="M-1.3 -8H1.300V-2H-1.300Z" />
         <path
-          d="M-8 -2.500H8C9 2 5 5 0 5S-9 2 -8 -2.500Z"
-          fill="#f6e4c4"
-          stroke="#b39c72"
-          stroke-width="0.7"
+          d="M-1.700 -14H1.700V-2H-1.700Z"
+          fill="url(#p-shaft)"
+          stroke="#5b6062"
+          stroke-width="0.4"
+        />
+        <path
+          d="M-2.500 -5.600H2.500V-3.400H-2.500Z"
+          fill="url(#p-shaft)"
+          stroke="#5b6062"
+          stroke-width="0.4"
+        />
+        <path
+          d="M-2.700 -3.400H2.700C2.800 -2 3.500 -1.700 5 -1.200C7.800 -0.300 9.300 1.600 9.100 4.500C9 6.200 8 6.900 6 7.100C2 7.500 -2 7.500 -6 7.100C-8 6.900 -9 6.200 -9.100 4.500C-9.300 1.600 -7.800 -0.300 -5 -1.200C-3.500 -1.700 -2.800 -2 -2.700 -3.400Z"
+          fill="url(#p-button)"
+          stroke="#8f7747"
+          stroke-width="0.5"
+        />
+        <path
+          d="M-6.800 5.300C-2.500 5.900 2.500 5.900 6.800 5.300"
+          fill="none"
+          stroke="#fffaf0"
+          stroke-width="0.8"
+          stroke-linecap="round"
+          opacity="0.7"
         />
       </g>
     ))}
+    {/* His own is plain red here, but he likes it with the burst. */}
     <g clip-path="url(#p-face)">
-      <image href={quiltHead.src} x="12" y="122" width="122" height="76" />
+      <image href={flameHead.src} x="12" y="122" width="122" height="76" />
       <path d={PRS.head} fill="none" stroke="#f1e3c4" stroke-width="2.4"></path>
     </g>
     <path d={PRS.head} fill="none" stroke="#2a1210" stroke-width="0.8"></path>
     <path
       d={PRS.cover}
-      fill="#161417"
-      stroke="#3b383e"
+      fill="#22292b"
+      stroke="#0f1314"
       stroke-width="0.5"
     ></path>
+    {/* The model, and the other way up to whoever is playing it. */}
+    <text class="model" transform="rotate(180 114.500 160)" x="114.5" y="161.9">
+      Custom
+    </text>
+    <circle
+      cx="97.6"
+      cy="160"
+      r="1.3"
+      fill="url(#p-nickel)"
+      stroke="#0f1314"
+      stroke-width="0.4"
+    ></circle>
     <path
       d={board(PRS.neck)}
       fill="#25211f"
-      stroke="#efe2c3"
-      stroke-width="1.5"
+      stroke="#141110"
+      stroke-width="0.8"
     ></path>
     <path class="frets" d={fretLines(PRS.neck)}></path>
     {BIRDS.map(({ fret, d }) => (
@@ -334,14 +466,54 @@ const controls = [...knobs, { id: "pickup", at: lever }];
         transform={`translate(${spaceAt(PRS.neck, fret)} ${MIDDLE})`}
       />
     ))}
-    {PRS.posts.map(([x, y]) => (
-      <>
-        <circle cx={x} cy={y} r="4.6" fill="#1c1b1e" />
-        <circle cx={x} cy={y} r="3.6" fill="url(#p-chrome)" />
-        <circle cx={x} cy={y} r="1.3" fill="#55595b" />
-      </>
+    {/* The strings, from the nut to the posts, and then once or twice round. */}
+    {PRS.posts.map(([x, y], i) => (
+      <g>
+        <circle cx={n(x + 0.5)} cy={n(y + 0.7)} r="5.7" fill="#2a0c0c" />
+        <circle
+          cx={x}
+          cy={y}
+          r="5.4"
+          fill="url(#p-chrome)"
+          stroke="#5b6062"
+          stroke-width="0.4"
+        />
+        <path
+          d={hexagon(x, y, 4.1)}
+          fill="#c9cdcd"
+          stroke="#7f8587"
+          stroke-width="0.45"
+        />
+        <circle cx={x} cy={y} r="2.7" fill="#6c7274" />
+        <path
+          d={`M${PRS.neck.nut} ${stringAt(PRS.neck, i, PRS.neck.nut)}L${x} ${n(y + (y < MIDDLE ? 2.2 : -2.2))}`}
+          fill="none"
+          stroke="#dfe3e3"
+          stroke-width={n(1.1 - i * 0.12)}
+        />
+        <circle
+          cx={x}
+          cy={y}
+          r="2.2"
+          fill="none"
+          stroke="#e4e7e6"
+          stroke-width="0.8"
+        />
+        <circle
+          cx={x}
+          cy={y}
+          r="1.8"
+          fill="#f8f9f8"
+          stroke="#6d7274"
+          stroke-width="0.4"
+        />
+        <path
+          d={`M${n(x - 1.1)} ${y}h2.2`}
+          stroke="#7f8587"
+          stroke-width="0.5"
+        />
+      </g>
     ))}
-    <path class="beyond" d={beyond(PRS.neck, PRS.posts)}></path>
     <path
       class="nut"
       d={`M${PRS.neck.nut} ${MIDDLE - 16.7}v33.4`}
@@ -1024,6 +1196,31 @@ const controls = [...knobs, { id: "pickup", at: lever }];
     stroke-width: 2;
     stroke-linecap: round;
     opacity: 0.22;
+  }
+
+  .model {
+    font-family: var(--font-serif);
+    font-size: 7px;
+    font-weight: 600;
+    text-anchor: middle;
+    fill: #cfd5d4;
+  }
+
+  /* The lacquer, where it catches the light. */
+  .gloss {
+    fill: #fff;
+    opacity: 0.17;
+  }
+
+  .maple {
+    fill: none;
+    stroke: #ecc59a;
+    stroke-width: 3.4;
+  }
+
+  .maple.thin {
+    stroke-width: 1.6;
+    opacity: 0.7;
   }
 
   .shine {

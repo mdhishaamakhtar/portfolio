@@ -53,7 +53,7 @@ src/
   scripts/music.ts, sound.ts   A phrase to a tap, and the recordings it is played on
   styles/global.css      Tailwind import, palette tokens, base type, the .frame grid and .serif voice
 scripts/build-guitar.mjs    Packs the story's guitar recordings (see src/assets/guitar)
-scripts/build-quilt.mjs     Paints the PRS's quilted top (src/assets/guitar/quilt-*.webp)
+scripts/build-flame.mjs     Paints the PRS's flamed top and head (src/assets/guitar/flame-*.webp)
 scripts/build-favicon.mjs   Writes public/favicon.svg (glyph as path, via satori)
 tests/                      Vitest: page SEO/a11y contract, content invariants, every endpoint
 ```
