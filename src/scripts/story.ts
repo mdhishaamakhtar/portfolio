@@ -4,9 +4,10 @@
  * scrollbar work without any of this. Drawings only run while they are
  * moving; a chapter at rest costs nothing.
  */
-import { bricks } from "../data/story";
-import { BEATS, notes, whereIs } from "../lib/chords";
+import { bricks, guitars } from "../data/story";
+import { BEATS, notes, STEPS, strokeAt, whereIs } from "../lib/chords";
 import { runner } from "../lib/frames";
+import { FENDER, type Neck, PRS, string, YAMAHA } from "../lib/guitar";
 import {
   along,
   BASE,
@@ -20,7 +21,6 @@ import {
   ribbon,
   scene,
   STOPS,
-  strand,
   voice,
   WIDTH,
 } from "../lib/line";
@@ -28,10 +28,12 @@ import { GROWN } from "../lib/score";
 import { beat as beatOf, enter, grow, home, touch } from "./music";
 import {
   clap,
+  type Guitar,
+  inHand,
   isOn,
-  knock,
   leaves,
   type Note,
+  pickUp,
   pluck,
   rustle,
   setOn,
@@ -83,13 +85,19 @@ const arrive = (index: number) => {
   current = index;
   enter(chapters[index].id);
   touch(index % 6, 0.08);
+  // So the first tap on it can be heard at once.
+  if (chapters[index].id === "guitar") pickUp(guitars[0].id);
   const last = index === chapters.length - 1;
   back.disabled = index === 0;
   // On the last page, Next already goes there.
   first.hidden = index === 0 || last;
-  next.textContent = last
+  const on = last
     ? "Back to the start"
     : `Next: ${chapters[index + 1].dataset.title}`;
+  next.setAttribute("aria-label", on);
+  $(".long", next).textContent = on;
+  // A phone has no room for the name of the chapter.
+  $(".short", next).textContent = last ? "Start" : "Next";
   place.textContent = index ? `${index} of ${chapters.length - 1}` : "";
   history.replaceState(null, "", index ? `#${chapters[index].id}` : "/story");
 };
@@ -788,25 +796,41 @@ const at = (event: MouseEvent, el: Element) => {
   });
 }
 
-/** Strings that swing when plucked, and settle. */
-const swinging = (paths: SVGPathElement[], heights: number[]) => {
-  const swing = paths.map(() => 0);
-  const run = runner((dt, time) => {
+/**
+ * Strings that go the way the hand goes: each leans with it as it passes,
+ * slips off, and shivers. `draw` puts one of them where it has got to.
+ */
+const swinging = (draw: (i: number, pull: number) => void) => {
+  const swing = [0, 1, 2, 3, 4, 5].map(() => ({ by: 0, since: 0 }));
+  const run = runner((dt) => {
     let moving = false;
-    paths.forEach((path, i) => {
-      swing[i] *= Math.exp(-dt * 2.6);
-      if (Math.abs(swing[i]) < 0.15) swing[i] = 0;
-      else moving = true;
-      const pull = swing[i] * Math.cos(time * (40 + i * 4));
-      path.setAttribute("d", strand(heights[i], pull));
+    swing.forEach((one, i) => {
+      if (!one.by) return;
+      const t = (one.since += dt);
+      if (t > 1.4) {
+        one.by = 0;
+        draw(i, 0);
+        return;
+      }
+      moving = true;
+      const lean = (t / 0.05) * Math.exp(1 - t / 0.05);
+      const shiver = 0.45 * Math.sin(t * (46 + i * 5)) * Math.exp(-t * 3.2);
+      draw(i, one.by * (lean + shiver));
     });
     return moving;
   });
-  return (i: number, by = 8) => {
+  /** Down the page or, if `by` is less than nothing, up it. */
+  const pluck = (i: number, by: number) => {
     if (reduced.matches) return;
-    swing[i] = by;
+    swing[i] = { by, since: 0 };
     run();
   };
+  const still = () =>
+    swing.forEach((one, i) => {
+      one.by = 0;
+      draw(i, 0);
+    });
+  return Object.assign(pluck, { still });
 };
 
 /* Bi: three ribbons, that dance when they're tapped, in time. */
@@ -845,110 +869,84 @@ const swinging = (paths: SVGPathElement[], heights: number[]) => {
 }
 
 /*
- * Guitar: a real chord under every strum, in the order he plays them. It
- * moves on after four strums, or with the metronome, every four beats.
+ * Guitar: a tap, and it strums his progression, always in the same pattern,
+ * with the shape of each chord on the neck blown up. Another tap and it
+ * stops. Any of his three can be picked up, before or while it plays.
  */
 {
   const el = stage("guitar");
-  const paths = $$<SVGPathElement>(".string", el);
-  const heights = paths.map((s) => Number(s.dataset.y));
-  const swing = swinging(paths, heights);
+  const stand = $<HTMLElement>(".guitars", el);
+  const own = {
+    electric: PRS.neck,
+    martin: FENDER.neck,
+    spanish: YAMAHA.neck,
+  } satisfies Partial<Record<Guitar, Neck>>;
+  type Owned = keyof typeof own;
+  const stringsOf = (name: Owned) =>
+    $$<SVGPathElement>(`[data-guitar=${name}] .string`, el);
+  const wires = $$<SVGPathElement>(".wire", el);
+  const choices = $$<HTMLButtonElement>("#guitar .which-guitar button");
   const button = $<HTMLButtonElement>(".play", el);
-  const names = $$<HTMLElement>(".chords .serif span", el);
-  const dots = $$<HTMLElement>(".beats i", el);
-  const tempo = $$<HTMLButtonElement>("#guitar .tempo button");
+  const label = $<HTMLElement>(".chord", el);
+  const shapes = $$<SVGGElement>(".held", el);
   const hint = $("#guitar .said").textContent!.trim();
+  const BAR = BEATS * STEPS;
+  const TEMPO = 72;
+  /** A sixteenth, in milliseconds. */
+  const STEP = 60_000 / TEMPO / STEPS;
 
-  let beat = 0; // Strums so far, or beats if the metronome is on.
+  let beat = 0; // How far into the progression it has got.
   let chord = whereIs(0).name;
-  let ringing: (Note | undefined)[] = [];
+  const ringing: (Note | undefined)[] = [];
+  let held: Owned = guitars[0].id; // The one in his hands,
+  let heard: Guitar = "martin"; // and the one that can be heard so far.
+  let strings = stringsOf(held);
+  const draw = (i: number, pull: number) =>
+    strings[i].setAttribute("d", string(own[held], i, pull));
+  const swing = swinging(draw);
 
   const show = (now: number) => {
-    const { index, name } = whereIs(Math.max(0, now));
-    names.forEach((span, i) => span.classList.toggle("now", i === index));
+    beat = now;
+    const { name } = whereIs(now);
     if (name === chord) return;
     chord = name;
+    label.textContent = name;
+    shapes.forEach((g) => g.classList.toggle("now", g.dataset.chord === name));
     // The hand comes off the strings the next chord doesn't use.
-    notes(chord).forEach((midi, i) => midi === null && ringing[i]?.damp());
+    notes(chord).forEach((midi, i) => {
+      wires[i].classList.toggle("unused", midi === null);
+      if (midi === null) ringing[i]?.damp();
+    });
   };
-  const count = (now: number) =>
-    dots.forEach((dot, i) => dot.classList.toggle("now", i === now % BEATS));
-
-  const play = (i: number, after = 0, gain = 0.19) => {
-    const midi = notes(chord)[i];
-    if (midi === null) return;
-    ringing[i]?.damp();
-    // The thin strings a touch softer, so the chord stays round.
-    ringing[i] = pluck(midi, { after, gain: gain * (1 - i * 0.07) });
-    setTimeout(() => swing(i, 8 - i * 0.6), after * 1000);
-  };
-
-  /* A stroke is the hand crossing the strings one way. */
-  let crossed = 0;
-  let way = 0;
-  let settle = 0;
-  const finish = () => {
-    clearTimeout(settle);
-    if (crossed >= 3 && !bpm) {
-      count(beat);
-      beat += 1;
-      show(beat);
-    }
-    crossed = 0;
-    way = 0;
-  };
-  const strum = (up = false) => {
-    finish();
-    const order = up ? [5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5];
-    const sounding = order.filter((i) => notes(chord)[i] !== null);
-    sounding.forEach((i, k) => play(i, k * 0.024, up ? 0.14 : 0.19));
-    crossed = 6;
-    settle = window.setTimeout(finish, 170);
+  /** The hand crossing the strings, one way or the other. */
+  const strum = (step: number, after: number) => {
+    const up = strokeAt(step) === "up";
+    const sounding = notes(whereIs(step / STEPS).name);
+    if (inHand(held)) heard = held;
+    // On the way up it only catches the thin ones, and lightly.
+    const order = up ? [5, 4, 3, 2] : [0, 1, 2, 3, 4, 5];
+    // It leans on the first of the bar.
+    const gain = up ? 0.13 : step % BAR ? 0.17 : 0.2;
+    order
+      .filter((i) => sounding[i] !== null)
+      .forEach((i, k) => {
+        const when = after + k * (up ? 0.009 : 0.013);
+        // The thin strings a touch softer, so the chord stays round.
+        const note = pluck(sounding[i]!, {
+          guitar: heard,
+          after: when,
+          gain: gain * (1 - i * 0.07),
+        });
+        ringing[i]?.damp(note?.start);
+        ringing[i] = note;
+        // To the eye the hand is slower, so which way it went can be seen.
+        const seen = (after + k * 0.026) * 1000;
+        // A downstroke is towards the thin strings, which are at the top.
+        setTimeout(() => swing(i, up ? 7 : -9), seen);
+      });
   };
 
-  let last: number | undefined;
-  let pressed = false;
-  button.addEventListener("pointerdown", (e) => {
-    pressed = true;
-    last = at(e, button).y;
-    finish();
-  });
-  button.addEventListener("pointermove", (e) => {
-    const { y } = at(e, button);
-    if (last !== undefined && y !== last) {
-      const heading = Math.sign(y - last);
-      const [low, high] = [Math.min(last, y), Math.max(last, y)];
-      const over = heights
-        .map((h, i) => ({ h, i }))
-        .filter(({ h }) => h > low && h <= high);
-      if (heading < 0) over.reverse();
-      if (over.length) {
-        if (heading !== way) finish();
-        way = heading;
-        // A quick hand crosses several at once; they still roll.
-        over.forEach(({ i }, k) =>
-          play(i, k * 0.018, heading > 0 ? 0.19 : 0.14),
-        );
-        crossed += over.length;
-        clearTimeout(settle);
-        settle = window.setTimeout(finish, 170);
-        pressed = false;
-      }
-    }
-    last = y;
-  });
-  button.addEventListener("pointerleave", () => (last = undefined));
-  // A tap, or a key, is a whole strum.
-  button.addEventListener("click", (e) => {
-    if (pressed || e.detail === 0) strum();
-    pressed = false;
-  });
-
-  /* The metronome: four to count in, then a chord to every four. */
-  let bpm = 0;
-  let timer = 0;
-  let due = 0;
-  let ahead = 0;
+  let timer = 0; // Set while it plays.
   const waiting = new Set<number>();
   const later = (at: number, then: () => void) => {
     const id = window.setTimeout(() => {
@@ -959,50 +957,68 @@ const swinging = (paths: SVGPathElement[], heights: number[]) => {
   };
   const stop = () => {
     clearInterval(timer);
+    timer = 0;
     waiting.forEach((id) => clearTimeout(id));
     waiting.clear();
-    bpm = 0;
-    beat = 0;
-    show(0);
-    count(-1);
-    tempo.forEach((b) => b.setAttribute("aria-pressed", "false"));
+    button.setAttribute("aria-pressed", "false");
     say("guitar", hint);
   };
-  const start = (to: number) => {
-    stop();
-    bpm = to;
-    ahead = -BEATS;
-    due = performance.now() + 150;
-    say("guitar", "One, two, three, four.");
-    // Beats are set out just before they fall, so they land exactly.
-    timer = window.setInterval(() => {
-      while (due < performance.now() + 120) {
-        const now = ahead;
-        const after = Math.max(0, due - performance.now()) / 1000;
-        // A knuckle on the wood, with no note to argue with the chord.
-        knock({ hard: now % BEATS === 0, after });
-        later(due, () => {
-          count(now + BEATS);
-          if (now === 0) say("guitar", "Now strum.");
-        });
-        // The chord changes just ahead of the beat, as a hand does.
-        if (now >= 0) later(due - 90, () => show(now));
-        ahead += 1;
-        due += 60_000 / bpm;
+  /** From the top of the bar it had got to. */
+  const start = () => {
+    let step = Math.floor(beat / BEATS) * BAR;
+    let due = performance.now();
+    show(step / STEPS);
+    say("guitar", "Tap again to stop.");
+    button.setAttribute("aria-pressed", "true");
+    // The first tap may have to fetch the guitar. It waits, but not for long.
+    pickUp(held);
+    const patience = due + 2500;
+    let tuned = false;
+    // Strokes are set out just before they fall, so they land exactly.
+    const ahead = () => {
+      if (!tuned) {
+        const now = performance.now();
+        if (isOn() && !inHand(held) && now < patience) return;
+        tuned = true;
+        due = now + 30;
       }
-    }, 25);
+      while (due < performance.now() + 120) {
+        const now = step;
+        // The chord changes just ahead of the beat, as a hand does.
+        if (now % STEPS === 0) later(due - 90, () => show(now / STEPS));
+        // After a stall, the strokes it missed stay missed.
+        const wait = due - performance.now();
+        if (strokeAt(now) && wait > -50) strum(now, Math.max(0, wait) / 1000);
+        step += 1;
+        due += STEP;
+      }
+    };
+    timer = window.setInterval(ahead, 25);
+    ahead();
   };
-  tempo.forEach((b) =>
-    b.addEventListener("click", () => {
-      const to = Number(b.dataset.bpm);
-      if (bpm === to) return stop();
-      start(to);
-      b.setAttribute("aria-pressed", "true");
+
+  // However far the mouse went: a swipe across the strings is a strum too.
+  onTap(button, () => (timer ? stop() : start()), Infinity);
+  // The new one carries on from the same bar, so they can be compared.
+  choices.forEach((choice) =>
+    choice.addEventListener("click", () => {
+      swing.still();
+      held = choice.dataset.guitar as Owned;
+      stand.dataset.now = held;
+      strings = stringsOf(held);
+      choices.forEach((b) =>
+        b.setAttribute("aria-pressed", String(b === choice)),
+      );
+      if (timer) pickUp(held);
+      else start();
     }),
   );
-  leaving.push(stop);
+  leaving.push(() => {
+    stop();
+    show(0);
+  });
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden && bpm) stop();
+    if (document.hidden && timer) stop();
   });
 }
 

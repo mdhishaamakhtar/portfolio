@@ -136,10 +136,10 @@ export const chapters: Chapter[] = [
     title: "The guitar, again",
     when: "Late 2026",
     text: [
-      "I took it up again, stopped for about ten months, and came back. It was months of scales at 60, and then one class at 60, 80, 100. Damn, that’s nice.",
-      "I want to play Clapton, Page and Gilmour. I want to play modern Bollywood too, and sing it.",
+      "I picked the guitar up again. This time I’ve been at it consistently, classes and all.",
+      "Someday I’d love to play Clapton, Page, Gilmour, Slash and Frusciante, and “Fade to Black”. And strum modern Bollywood, singing along.",
     ],
-    hint: "Strum up and down. It’s “Abhi Abhi”, my favourite.",
+    hint: "Tap for “Abhi Abhi”, my favourite, on my guitars.",
   },
   {
     id: "next",
@@ -210,6 +210,13 @@ export const channels = [
     line: "Fund recommendations the moment someone acts. Around two million a day.",
   },
 ];
+
+/** The three he owns. Each `id` is what it is heard on, in `sound.ts`. */
+export const guitars = [
+  { id: "electric", name: "PRS" },
+  { id: "martin", name: "Fender" },
+  { id: "spanish", name: "Yamaha" },
+] as const;
 
 /** What each tap lays, on the page about learning to code again. */
 export const bricks: {

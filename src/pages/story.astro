@@ -1,8 +1,9 @@
 ---
 import Base from "../layouts/Base.astro";
 import { LINKS, PERSON } from "../consts";
-import { built, channels, chapters, made, stops } from "../data/story";
+import { built, channels, chapters, guitars, made, stops } from "../data/story";
 import { work } from "../data/profile";
+import Guitars from "../components/Guitars.astro";
 import { PROGRESSION } from "../lib/chords";
 import {
   BASE,
@@ -30,8 +31,6 @@ const { top, web, lights } = bridge();
 const loopAt = built.map((_, i) => 100 + i * 150);
 const radius = 36;
 const stripes = [140, 160, 180];
-// The thickest is at the top, as it is when you look down at your own.
-const strings = [120, 138, 156, 174, 192, 210];
 const harf = work.find((job) => job.letters)!;
 const letterAt = [540, 405, 265];
 const quiet = new Array(241).fill(0.03);
@@ -47,7 +46,7 @@ const pressed = [
   "bi",
   "guitar",
 ];
-const held = ["start", "harf"];
+const held = ["start", "harf", "guitar"];
 // The ones where something is picked, and told about by name.
 const named = ["vellore", "groww", "platform", "making"];
 // The ones dragged along, with what a screen reader calls them.
@@ -247,15 +246,6 @@ const dragged: Record<string, string> = {
                   ))}
                 </>
               )}
-              {chapter.id === "guitar" &&
-                strings.map((y, i) => (
-                  <path
-                    class="string"
-                    data-y={y}
-                    d={strand(y)}
-                    style={`stroke-width:${2.75 - i * 0.35}`}
-                  />
-                ))}
               {chapter.id === "next" && (
                 <>
                   <path class="ground" d={`M0 ${BASE}H240`} />
@@ -265,6 +255,7 @@ const dragged: Record<string, string> = {
               )}
             </svg>
 
+            {chapter.id === "guitar" && <Guitars />}
             {["vellore", "groww", "platform", "making"].includes(
               chapter.id,
             ) && <div class="play" aria-hidden="true" />}
@@ -309,19 +300,9 @@ const dragged: Record<string, string> = {
                 </button>
               ))}
             {chapter.id === "guitar" && (
-              <div class="chords" aria-hidden="true">
-                <p class="serif">
-                  {PROGRESSION.map((name, i) => (
-                    <span class:list={{ now: i === 0 }}>{name}</span>
-                  ))}
-                </p>
-                <p class="beats">
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                </p>
-              </div>
+              <p class="chord serif" aria-hidden="true">
+                {PROGRESSION[0].name}
+              </p>
             )}
             {dragged[chapter.id] && (
               <div
@@ -374,11 +355,14 @@ const dragged: Record<string, string> = {
               </a>
             )}
             {chapter.id === "guitar" && (
-              <span class="tempo" role="group" aria-label="Metronome">
-                Metronome
-                {[60, 80, 100].map((bpm) => (
-                  <button type="button" aria-pressed="false" data-bpm={bpm}>
-                    {bpm}
+              <span class="which-guitar" role="group" aria-label="Guitar">
+                {guitars.map(({ id, name }, i) => (
+                  <button
+                    type="button"
+                    aria-pressed={i === 0 ? "true" : "false"}
+                    data-guitar={id}
+                  >
+                    {name}
                   </button>
                 ))}
               </span>
@@ -396,15 +380,22 @@ const dragged: Record<string, string> = {
   </main>
 
   <nav class="moves" aria-label="Chapters">
-    <button type="button" class="back" disabled>
-      Back
-    </button>
-    <button type="button" class="first" hidden>
-      Start
-    </button>
+    <div class="behind">
+      <button type="button" class="back" disabled>
+        Back
+      </button>
+      <button type="button" class="first" hidden>
+        Start
+      </button>
+    </div>
     <span class="place" aria-live="polite"></span>
-    <button type="button" class="next">
-      Next: {chapters[1].title}
+    <button
+      type="button"
+      class="next"
+      aria-label={`Next: ${chapters[1].title}`}
+    >
+      <span class="long">Next: {chapters[1].title}</span>
+      <span class="short">Next</span>
     </button>
   </nav>
 </Base>
@@ -619,8 +610,7 @@ const dragged: Record<string, string> = {
   [role="slider"].play,
   #words .play,
   #dars .play,
-  #next .play,
-  #guitar .play {
+  #next .play {
     touch-action: none;
   }
 
@@ -868,70 +858,55 @@ const dragged: Record<string, string> = {
     stroke-width: 2;
   }
 
-  /* The guitar: the chord to play, and the beat. */
-  .chords {
-    position: absolute;
-    inset: 5% 0 auto;
-    display: grid;
-    justify-items: center;
-    gap: 0.375rem;
-    pointer-events: none;
-  }
-
-  .chords .serif {
+  /* The guitar: the chord it is on, over the neck, and which it is. */
+  #guitar .hint {
     display: flex;
-    gap: clamp(0.875rem, 3.4vw, 2.75rem);
-    font-size: clamp(1.1875rem, 0.8rem + 1.6vw, 2rem);
-    line-height: 1.1;
-    color: var(--brown);
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-content: start;
+    gap: 0.25rem 1.5rem;
   }
 
-  .chords span {
-    opacity: 0.4;
-    transition: opacity 120ms ease;
-  }
-
-  .chords .now {
-    opacity: 1;
-  }
-
-  .beats {
+  .which-guitar {
     display: flex;
-    gap: 0.625rem;
+    gap: 1.25rem;
   }
 
-  .beats i {
-    width: 0.4375rem;
-    height: 0.4375rem;
-    border: 1px solid var(--brown);
-    border-radius: 50%;
+  /* First, so they stay put whatever the line under them says. */
+  @media (max-width: 39.999rem) {
+    .which-guitar {
+      order: -1;
+      width: 100%;
+    }
   }
 
-  .beats .now {
-    border-color: var(--green);
-    background: var(--green);
-  }
-
-  .tempo {
-    display: inline-flex;
-    gap: 0.25rem;
-    align-items: baseline;
-    margin-left: 1.25rem;
-    white-space: nowrap;
-  }
-
-  .tempo button {
-    padding: 0.375rem;
-    margin-block: -0.375rem;
+  .which-guitar button {
+    padding-block: 0.5rem;
+    margin-block: -0.5rem;
     color: var(--green);
     text-decoration: underline;
     text-decoration-color: transparent;
-    text-underline-offset: 0.2em;
+    text-decoration-thickness: max(1px, 0.05em);
+    text-underline-offset: 0.25em;
     cursor: pointer;
   }
 
-  .tempo button[aria-pressed="true"] {
+  .which-guitar button[aria-pressed="true"] {
+    color: var(--green-deep);
     text-decoration-color: currentColor;
+  }
+
+  .chord {
+    position: absolute;
+    top: 14%;
+    left: 1.5%;
+    width: 20%;
+    font-size: clamp(1.75rem, 1rem + 2.8vw, 3.5rem);
+    line-height: 1;
+    text-align: center;
+    color: var(--brown);
+    transform: translateY(-50%);
+    pointer-events: none;
   }
 
   /* Who knows: the whole screen is paper. */
@@ -1065,8 +1040,20 @@ const dragged: Record<string, string> = {
     gap: 1.5rem;
   }
 
+  .behind {
+    display: flex;
+    gap: 1.5rem;
+  }
+
   .place {
+    margin-left: auto;
     white-space: nowrap;
+    font-size: 0.875em;
+    color: var(--quiet);
+  }
+
+  .moves .short {
+    display: none;
   }
 
   .moves button {
@@ -1084,8 +1071,35 @@ const dragged: Record<string, string> = {
   }
 
   @media (max-width: 39.999rem) {
+    /* Back at one thumb, Next at the other, and the count in the middle of
+       the screen whatever is on either side of it. */
     .moves {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
       gap: 0.75rem;
+    }
+
+    .behind {
+      gap: 1.25rem;
+    }
+
+    .place {
+      grid-column: 2;
+      margin: 0;
+    }
+
+    .next {
+      grid-column: 3;
+      justify-self: end;
+      padding-left: 2rem;
+    }
+
+    .moves .long {
+      display: none;
+    }
+
+    .moves .short {
+      display: inline;
     }
 
     .hint.named {
@@ -1093,12 +1107,6 @@ const dragged: Record<string, string> = {
       font-size: 0.875em;
       line-height: 1.35;
     }
-  }
-
-  .place {
-    margin-left: auto;
-    font-size: 0.875em;
-    color: var(--quiet);
   }
 
   @media (hover: hover) and (pointer: fine) {

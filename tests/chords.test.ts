@@ -2,10 +2,12 @@
 import { describe, expect, test } from "vitest";
 import {
   BEATS,
+  hand,
   hertz,
   notes,
-  PROGRESSION,
   SHAPES,
+  STEPS,
+  strokeAt,
   whereIs,
   type Chord,
 } from "../src/lib/chords";
@@ -36,17 +38,92 @@ describe("each shape", () => {
   );
 });
 
-describe("the progression", () => {
-  test("is D Bm G A, then D Bm F C, and round again", () => {
-    expect(PROGRESSION.join(" ")).toBe("D Bm G A D Bm F C");
+describe("the hand", () => {
+  test.each(Object.keys(SHAPES) as Chord[])("can hold %s", (chord) => {
+    const { barre, tips } = hand(chord);
+    expect(tips.length + (barre ? 1 : 0)).toBeLessThanOrEqual(4);
+    // Between them, the fingers make the shape and nothing else.
+    const held = SHAPES[chord].map((fret, i) => {
+      const tip = tips.find(({ string }) => string === i);
+      if (tip) return tip.fret;
+      if (barre && i >= barre.from) return barre.fret;
+      return fret === null ? null : 0;
+    });
+    expect(held).toEqual(SHAPES[chord]);
   });
 
-  test("gives each chord its beats, then starts over", () => {
-    const walked = PROGRESSION.map((_, i) => whereIs(i * BEATS));
-    expect(walked.map((w) => w.name)).toEqual(PROGRESSION);
-    expect(walked.map((w) => w.index)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
-    expect(whereIs(BEATS - 1).name).toBe("D");
-    expect(whereIs(PROGRESSION.length * BEATS)).toEqual(whereIs(0));
+  test("lies flat for Bm and F, and only those", () => {
+    const flat = (Object.keys(SHAPES) as Chord[]).filter((c) => hand(c).barre);
+    expect(flat).toEqual(["Bm", "F"]);
+    expect(hand("Bm").barre).toEqual({ fret: 2, from: 1 });
+  });
+});
+
+describe("the progression", () => {
+  const bars = Array.from({ length: 20 }, (_, i) =>
+    [...new Set([0, 1, 2, 3].map((b) => whereIs(i * BEATS + b).name))].join(
+      " ",
+    ),
+  );
+
+  test("is three lines of verse, each starting and ending on D", () => {
+    expect(bars.slice(0, 12)).toEqual([
+      ...["D", "Bm", "F C", "D"],
+      ...["D", "Bm", "G C", "D"],
+      ...["D", "Bm", "G A", "D"],
+    ]);
+  });
+
+  test("then the chorus twice, a bar to every chord", () => {
+    expect(bars.slice(12)).toEqual([
+      ...["Bm", "G", "A", "D"],
+      ...["Bm", "G", "A", "D"],
+    ]);
+  });
+
+  test("changes halfway through the bars that two chords share", () => {
+    expect([8, 9, 10, 11].map((b) => whereIs(b).name).join(" ")).toBe(
+      "F F C C",
+    );
+  });
+
+  test("goes round after twenty bars", () => {
+    expect(whereIs(20 * BEATS)).toEqual(whereIs(0));
+    expect(whereIs(21 * BEATS)).toEqual(whereIs(BEATS));
+  });
+});
+
+describe("the strumming", () => {
+  const bar = Array.from({ length: BEATS * STEPS }, (_, step) => step);
+
+  test("is down on 1 and 2, then up, up down, up down up", () => {
+    const strokes = bar.flatMap((step) => {
+      const way = strokeAt(step);
+      return way ? [[way, 1 + step / STEPS]] : [];
+    });
+    expect(strokes).toEqual([
+      ["down", 1],
+      ["down", 2],
+      ["up", 2.75],
+      ["up", 3.25],
+      ["down", 3.5],
+      ["up", 4.25],
+      ["down", 4.5],
+      ["up", 4.75],
+    ]);
+  });
+
+  test("keeps the hand swinging: down on the eighths, up between", () => {
+    for (const step of bar) {
+      const way = strokeAt(step);
+      if (way) expect(way, `step ${step}`).toBe(step % 2 ? "up" : "down");
+    }
+  });
+
+  test("is the same in every bar", () => {
+    for (const step of bar) {
+      expect(strokeAt(step + bar.length)).toBe(strokeAt(step));
+    }
   });
 });
 

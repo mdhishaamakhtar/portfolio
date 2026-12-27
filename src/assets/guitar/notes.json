@@ -152,5 +152,153 @@
       "length": 1.7,
       "cents": 3
     }
+  ],
+  "electric": [
+    {
+      "midi": 40,
+      "start": 0.12,
+      "length": 3.8,
+      "cents": 1
+    },
+    {
+      "midi": 41,
+      "start": 4.04,
+      "length": 3.75,
+      "cents": 1
+    },
+    {
+      "midi": 45,
+      "start": 7.91,
+      "length": 3.55,
+      "cents": -2
+    },
+    {
+      "midi": 48,
+      "start": 11.58,
+      "length": 3.4,
+      "cents": 0
+    },
+    {
+      "midi": 50,
+      "start": 15.1,
+      "length": 3.3,
+      "cents": 1
+    },
+    {
+      "midi": 52,
+      "start": 18.52,
+      "length": 3.2,
+      "cents": 6
+    },
+    {
+      "midi": 55,
+      "start": 21.84,
+      "length": 3.05,
+      "cents": -1
+    },
+    {
+      "midi": 59,
+      "start": 25.01,
+      "length": 2.85,
+      "cents": 1
+    },
+    {
+      "midi": 61,
+      "start": 27.97998,
+      "length": 2.75,
+      "cents": 1
+    },
+    {
+      "midi": 64,
+      "start": 30.84998,
+      "length": 2.6,
+      "cents": -1
+    },
+    {
+      "midi": 67,
+      "start": 33.56995,
+      "length": 2.45,
+      "cents": 0
+    },
+    {
+      "midi": 71,
+      "start": 36.13993,
+      "length": 2.4,
+      "cents": 2
+    }
+  ],
+  "spanish": [
+    {
+      "midi": 40,
+      "start": 0.12,
+      "length": 3.6,
+      "cents": 1
+    },
+    {
+      "midi": 43,
+      "start": 3.84,
+      "length": 3.45,
+      "cents": 11
+    },
+    {
+      "midi": 45,
+      "start": 7.41,
+      "length": 3.35,
+      "cents": 3
+    },
+    {
+      "midi": 47,
+      "start": 10.88,
+      "length": 3.25,
+      "cents": 7
+    },
+    {
+      "midi": 50,
+      "start": 14.25,
+      "length": 3.1,
+      "cents": 6
+    },
+    {
+      "midi": 52,
+      "start": 17.47,
+      "length": 3,
+      "cents": 4
+    },
+    {
+      "midi": 54,
+      "start": 20.59,
+      "length": 2.9,
+      "cents": 3
+    },
+    {
+      "midi": 57,
+      "start": 23.61,
+      "length": 2.522,
+      "cents": 9
+    },
+    {
+      "midi": 59,
+      "start": 26.25231,
+      "length": 2.254,
+      "cents": 15
+    },
+    {
+      "midi": 62,
+      "start": 28.62658,
+      "length": 2.5,
+      "cents": 8
+    },
+    {
+      "midi": 64,
+      "start": 31.24658,
+      "length": 2.4,
+      "cents": 0
+    },
+    {
+      "midi": 67,
+      "start": 33.76658,
+      "length": 2.25,
+      "cents": 3
+    }
   ]
 }

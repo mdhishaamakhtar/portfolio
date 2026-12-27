@@ -5,6 +5,7 @@ import Story from "../src/pages/story.astro";
 import {
   built,
   chapters,
+  guitars,
   bricks,
   made,
   channels,
@@ -27,6 +28,7 @@ import {
   wall,
 } from "../src/lib/line";
 import { projects } from "../src/data/profile";
+import recordings from "../src/assets/guitar/notes.json";
 import { PROGRESSION } from "../src/lib/chords";
 import { renderPage, text } from "./support/render";
 
@@ -188,9 +190,39 @@ describe("the page", () => {
     expect(dials[0].getAttribute("aria-valuemax")).toBe("100");
   });
 
-  test("shows the whole progression at once, so nothing has to be redrawn", () => {
-    const row = [...doc.querySelectorAll(".chords .serif span")].map(text);
-    expect(row).toEqual(PROGRESSION);
+  test("names one chord at a time, starting with the first", () => {
+    expect(text(doc.querySelector(".chord"))).toBe(PROGRESSION[0].name);
+  });
+
+  test("the way on names the next chapter, however short it looks", () => {
+    const next = doc.querySelector(".moves .next")!;
+    expect(next.getAttribute("aria-label")).toBe(`Next: ${chapters[1].title}`);
+    expect(text(next.querySelector(".long"))).toBe(
+      `Next: ${chapters[1].title}`,
+    );
+    expect(text(next.querySelector(".short"))).toBe("Next");
+  });
+
+  test("draws every chord, and only the first is held", () => {
+    const drawn = [...doc.querySelectorAll<SVGGElement>(".held")];
+    const played = new Set(PROGRESSION.map(({ name }) => name));
+    expect(new Set(drawn.map((g) => g.dataset.chord))).toEqual(played);
+    const now = drawn.filter((g) => g.classList.contains("now"));
+    expect(now.map((g) => g.dataset.chord)).toEqual([PROGRESSION[0].name]);
+    expect(doc.querySelector('[data-chord="Bm"] .barre')).not.toBeNull();
+  });
+
+  test("has his three guitars to pick from, each drawn and recorded", () => {
+    const ids = guitars.map(({ id }) => id);
+    const at = (selector: string) =>
+      [...doc.querySelectorAll<HTMLElement>(selector)].map(
+        (el) => el.dataset.guitar,
+      );
+    expect(at(".which-guitar button")).toEqual(ids);
+    expect(at(".art")).toEqual(ids);
+    for (const id of ids) expect(recordings[id].length).toBeGreaterThan(8);
+    const stand = doc.querySelector<HTMLElement>(".guitars")!;
+    expect(stand.dataset.now).toBe(ids[0]);
   });
 
   test("has a way back to the start, and names what was picked", () => {

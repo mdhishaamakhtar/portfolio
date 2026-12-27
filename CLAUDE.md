@@ -39,6 +39,7 @@ src/
   pages/favicon.ico.ts, apple-touch-icon.png.ts, icon-512.png.ts   Rasterised from public/favicon.svg
   pages/robots.txt.ts, llms.txt.ts, manifest.webmanifest.ts
   components/Section.astro, Colophon.astro, LinkedText.astro
+  components/Guitars.astro   His three guitars, the strings, and the zoomed chord (/story)
   lib/anchors.ts         Every section and project anchor on the home page
   lib/eggs.ts, hatch.ts, way-home.ts   The Easter eggs' logic, pure and tested
   scripts/               The Easter eggs in the browser (eggs.ts listens, the rest draw)
@@ -46,6 +47,7 @@ src/
   lib/social-image.ts    The OG card layout
   lib/icons.ts           Icon rasteriser and a tiny ICO encoder
   lib/line.ts, score.ts, chords.ts   The story's shapes, its music, and the guitar's chords
+  lib/guitar.ts          The outlines of his guitars, measured from photographs
   scripts/story.ts, music.ts, sound.ts   What the story does when touched, and how it sounds
   styles/global.css      Tailwind import, palette tokens, base type, the .frame grid and .serif voice
 scripts/build-guitar.mjs    Packs the story's guitar recordings (see src/assets/guitar)

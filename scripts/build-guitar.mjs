@@ -3,15 +3,22 @@
  *
  *   node scripts/build-guitar.mjs <folder>
  *
- * The folder holds `martin` and `archtop`; where each comes
- * from is in src/assets/guitar/README.md. Needs `ffmpeg` and `lame`.
+ * The folder holds a folder of recordings to each guitar below; where each
+ * comes from is in src/assets/guitar/README.md. A guitar that isn't there is
+ * left as it was. Needs `ffmpeg` and `lame`.
  *
  * For each it takes the notes the story plays, starts them where the string
  * is let go, evens out how loud they are, measures how far from true they
  * are, and lays them end to end with a table of where each one starts.
  */
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 
 const RATE = 44100;
@@ -41,6 +48,19 @@ const guitars = {
     midi: named,
     keep: (midi) => midi >= 48 && midi <= 75,
     seconds: () => 1.7,
+  },
+  // Electric, clean, through an amplifier. The first take of each note, hard.
+  electric: {
+    midi: (file) => (/^[A-G]#?\d_s\d_01\./.test(file) ? named(file) : 0),
+    keep: (midi) => midi >= 40 && midi <= 71,
+    seconds: (midi) => Math.max(2.4, 3.8 - (midi - 40) * 0.05),
+  },
+  // Nylon, a Spanish classical guitar. Every other note or so.
+  spanish: {
+    midi: named,
+    keep: (midi) =>
+      [40, 43, 45, 47, 50, 52, 54, 57, 59, 62, 64, 67].includes(midi),
+    seconds: (midi) => Math.max(2.2, 3.6 - (midi - 40) * 0.05),
   },
 };
 
@@ -108,9 +128,10 @@ const tuning = (x, midi) => {
   return 1200 * Math.log2((period * times) / lag);
 };
 
-const table = {};
+const table = JSON.parse(readFileSync(join(out, "notes.json"), "utf8"));
 for (const [name, guitar] of Object.entries(guitars)) {
   const folder = join(from, name);
+  if (!existsSync(folder)) continue;
   const files = readdirSync(folder)
     .filter((f) => /\.(wav|flac)$/.test(f))
     .map((file) => ({ file, midi: guitar.midi(file) }))

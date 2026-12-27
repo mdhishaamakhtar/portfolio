@@ -1,12 +1,14 @@
 /*
- * The story's guitars, both of them real (see src/assets/guitar), and
+ * The story's guitars, all of them real (see src/assets/guitar), and
  * the leaves they are played under. They are fetched the first time someone
  * presses something with the sound on, and not before. The switch at the
  * top turns it all off.
  */
 import archtop from "../assets/guitar/archtop.mp3?url";
+import electric from "../assets/guitar/electric.mp3?url";
 import martin from "../assets/guitar/martin.mp3?url";
 import table from "../assets/guitar/notes.json";
+import spanish from "../assets/guitar/spanish.mp3?url";
 
 const KEY = "story-sound";
 /** Everything goes through this. It is meant to be under a conversation. */
@@ -68,12 +70,18 @@ const noise = (context: AudioContext) => {
 
 /* The guitars. Each is one recording, with a table of where its notes are. */
 export type Guitar = keyof typeof table;
-const files: Record<Guitar, string> = { martin, archtop };
+const files: Record<Guitar, string> = { martin, archtop, electric, spanish };
 const recordings: Partial<
   Record<Guitar, { buffer: AudioBuffer; late: number }>
 > = {};
 
-const fetchOne = async (context: AudioContext, name: Guitar) => {
+const fetching: Partial<Record<Guitar, Promise<void>>> = {};
+const fetchOne = (context: AudioContext, name: Guitar) =>
+  (fetching[name] ??= fetchNow(context, name).finally(
+    () => delete fetching[name],
+  ));
+const fetchNow = async (context: AudioContext, name: Guitar) => {
+  if (recordings[name]) return;
   try {
     const response = await fetch(files[name]);
     if (!response.ok) return;
@@ -93,6 +101,15 @@ const fetchAll = async (context: AudioContext) => {
   await fetchOne(context, "martin");
   await fetchOne(context, "archtop");
 };
+
+/** Another guitar, fetched when it is picked up. */
+export const pickUp = (name: Guitar) => {
+  const audio = ready();
+  if (audio && !recordings[name]) void fetchOne(audio.context, name);
+};
+/** Whether it is here, and the sound has started. */
+export const inHand = (name: Guitar) =>
+  context?.state === "running" && Boolean(recordings[name]);
 
 /** Where they're played: outdoors, with no walls near. */
 let clearing: AudioNode | undefined;
@@ -255,10 +272,6 @@ export const rustle = () => {
   });
 };
 
-/** A knuckle on the guitar's wood, to count by. */
-export const knock = ({ hard = false, after = 0 } = {}) =>
-  brush({ pitch: hard ? 420 : 300, width: 3, gain: 0.5, long: 0.07, after });
-
 /** Hands together: a few palms, not quite at once. */
 export const clap = ({ gain = 0.1, after = 0 } = {}) => {
   for (const [late, part] of [
@@ -294,7 +307,7 @@ export const thump = ({ gain = 0.2, after = 0 } = {}) => {
   skin.stop(start + 0.21);
 };
 
-/** One short breath of noise, for the leaves, the claps and the knuckle. */
+/** One short breath of noise, for the leaves and the claps. */
 const brush = ({
   pitch = 2400,
   width = 0.8,
