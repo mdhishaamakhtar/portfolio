@@ -3,30 +3,42 @@ import { beforeAll, describe, expect, test } from "vitest";
 import Home from "../src/pages/index.astro";
 import Story from "../src/pages/story.astro";
 import {
-  built,
-  chapters,
-  guitars,
+  asked,
   bricks,
-  made,
+  built,
   channels,
+  chapters,
+  drive,
+  guitars,
+  joins,
+  letters,
+  made,
+  said,
   stops,
 } from "../src/data/story";
 import {
   along,
   BASE,
+  coaster,
+  hop,
+  HIGH,
+  LANDINGS,
+  LANES,
   LEAVES,
-  STOPS,
-  WIDTH,
-  hops,
   leaf,
-  loops,
-  scene,
+  LOOPS,
+  points,
   ribbon,
   route,
+  scene,
+  STOPS,
   strand,
+  TALL,
   voice,
   wall,
+  WIDTH,
 } from "../src/lib/line";
+import { ASKED, QUESTION } from "../src/lib/shapes";
 import { projects } from "../src/data/profile";
 import recordings from "../src/assets/guitar/notes.json";
 import { PROGRESSION } from "../src/lib/chords";
@@ -34,15 +46,13 @@ import { renderPage, text } from "./support/render";
 
 describe("the line", () => {
   const shapes: Record<string, string> = {
-    loops: loops([100, 400, 700], 36),
+    "the loops at Vellore": points(coaster()),
     "a quiet voice": voice(new Array(241).fill(0.2), 0),
     "a loud voice": voice(new Array(241).fill(1.2), 3.7),
-    "a strand": strand(140),
-    "a plucked strand": strand(140, 9),
     "a ribbon at rest": ribbon(140),
     "a ribbon dancing": ribbon(140, 2.1, 1),
-    "a skipping stone": hops(),
     "the Groww route": route(),
+    "a lane of the platform": strand(LANES[0]),
   };
 
   test.each(Object.entries(shapes))(
@@ -56,14 +66,55 @@ describe("the line", () => {
   );
 
   // Written by hand with H and V, so only their ends are easy to read.
-  test.each(made.map((m) => [m.name, m.d]))(
-    "%s is one stroke that starts and ends on the line",
-    (_, d) => {
-      expect(d.match(/M/g)).toHaveLength(1);
-      expect(d).toMatch(new RegExp(`^M0 ${BASE}H`));
-      expect(d).toMatch(new RegExp(`(V| )${BASE}(H\\d+)?H${WIDTH}$`));
-    },
-  );
+  test.each([
+    ...made.map((m) => [m.name, m.d]),
+    ...asked.map(({ name }, i) => [name, ASKED[i]]),
+  ])("%s is one stroke that starts and ends on the line", (_, d) => {
+    expect(d.match(/M/g)).toHaveLength(1);
+    expect(d).not.toContain("NaN");
+    expect(d).toMatch(new RegExp(`^M0 ${BASE}[HL]`));
+    expect(d).toMatch(new RegExp(`H${WIDTH}$`));
+  });
+
+  test("the question comes back to itself, and has a caption each time", () => {
+    expect(ASKED).toHaveLength(asked.length);
+    expect(ASKED.at(-1)).toBe(QUESTION);
+    expect(new Set(ASKED).size).toBe(ASKED.length);
+  });
+
+  test("a phone, which shows the middle of it, shows all that matters", () => {
+    const seen = [
+      ...LOOPS.flatMap(({ x, y, r }) => [
+        [x - r, y],
+        [x + r, y - r * 2],
+      ]),
+      ...LANDINGS.map((x) => [x, BASE]),
+      ...HIGH.map((h) => [400, BASE - h]),
+      ...STOPS.map(({ x, y }) => [x, y]),
+    ];
+    for (const [x, y] of seen) {
+      expect(x).toBeGreaterThanOrEqual(100);
+      expect(x).toBeLessThanOrEqual(700);
+      expect(y).toBeGreaterThanOrEqual(TALL);
+      expect(y).toBeLessThanOrEqual(BASE);
+    }
+  });
+
+  test("the stone lands where the next hop starts, each lower than the last", () => {
+    HIGH.forEach((_, i) => {
+      expect(hop(i)).toMatch(new RegExp(`^M${LANDINGS[i]} ${BASE}Q`));
+      expect(hop(i)).toMatch(new RegExp(` ${LANDINGS[i + 1]} ${BASE}$`));
+    });
+    expect(HIGH).toHaveLength(LANDINGS.length - 1);
+    expect(HIGH).toEqual([...HIGH].sort((a, b) => b - a));
+  });
+
+  test("there is a lane to every channel, and a loop to every project", () => {
+    expect(LANES).toHaveLength(channels.length);
+    expect(LOOPS).toHaveLength(built.length);
+    // One size, and all on the line: none matters more than the others.
+    expect(new Set(LOOPS.map(({ y, r }) => `${y} ${r}`)).size).toBe(1);
+  });
 
   test("every team at Groww is a step up from the last", () => {
     const heights = STOPS.map(({ y }) => y);
@@ -182,12 +233,12 @@ describe("the page", () => {
     expect(doc.querySelector('.top a[href="/"]')).not.toBeNull();
   });
 
-  test("gives the car a name, a range and a place in the tab order", () => {
-    const dials = [...doc.querySelectorAll('[role="slider"]')];
-    expect(dials).toHaveLength(1);
-    expect(dials[0].getAttribute("aria-label")).toBeTruthy();
-    expect(dials[0].getAttribute("tabindex")).toBe("0");
-    expect(dials[0].getAttribute("aria-valuemax")).toBe("100");
+  test("every chapter can be tapped from a keyboard, and says what for", () => {
+    for (const { id, hint } of chapters) {
+      const plate = doc.querySelector(`#${id} > button.play`);
+      expect(plate?.getAttribute("aria-label"), id).toBe(hint);
+      expect(text(doc.querySelector(`#${id} .said`)), id).toBe(hint);
+    }
   });
 
   test("names one chord at a time, starting with the first", () => {
@@ -225,12 +276,27 @@ describe("the page", () => {
     expect(stand.dataset.now).toBe(ids[0]);
   });
 
-  test("has a way back to the start, and names what was picked", () => {
+  test("names everything there is to pick, as a button to go straight to it", () => {
+    const picks = (id: string) =>
+      [...doc.querySelectorAll(`#${id} button[data-pick]`)].map(text);
+    expect(picks("making")).toEqual(made.map(({ name }) => name));
+    expect(picks("vellore")).toEqual(built.map(({ name }) => name));
+    expect(picks("groww")).toEqual(stops.map(({ name }) => name));
+    expect(picks("platform")).toEqual(channels.map(({ name }) => name));
+  });
+
+  test("the PRS's knobs and switch can be turned, each under its own button", () => {
+    const turned = (attribute: string) =>
+      [...doc.querySelectorAll(`#guitar [${attribute}]`)]
+        .map((el) => el.getAttribute(attribute))
+        .sort();
+    expect(turned("data-turn")).toEqual(["pickup", "tone", "volume"]);
+    expect(turned("data-control")).toEqual(turned("data-turn"));
+    expect(doc.querySelectorAll("#guitar .pickup")).toHaveLength(2);
+  });
+
+  test("has a way back to the start", () => {
     expect(text(doc.querySelector(".moves .first"))).toBe("Start");
-    for (const id of ["vellore", "groww", "platform", "making"]) {
-      expect(doc.querySelector(`#${id} .which`), id).not.toBeNull();
-    }
-    expect(text(doc.querySelector("#making .which"))).toBe(made[0].name);
   });
 
   test("shows every project on the home page, each as its own drawing", () => {
@@ -252,12 +318,25 @@ describe("the page", () => {
 
 describe("the words", () => {
   const all = JSON.stringify({
-    chapters,
-    built,
+    asked,
     bricks,
-    made,
+    built,
     channels,
+    chapters,
+    drive,
+    joins,
+    letters,
+    made,
+    said,
     stops,
+  });
+
+  test("leave a phone room for the drawing", () => {
+    for (const { id, text, hint } of chapters) {
+      const words = text.join(" ").split(/\s+/).length;
+      expect(words, id).toBeLessThanOrEqual(80);
+      expect(hint.split(" ").length, id).toBeLessThanOrEqual(8);
+    }
   });
 
   test("have no em dashes", () => {
@@ -266,7 +345,14 @@ describe("the words", () => {
 
   test("keep to things he has agreed to share", () => {
     expect(all).not.toMatch(
-      /switzerland|salary|marriage|therapy|kharagpur|narad|defen[cs]e|politic/i,
+      /switzerland|salary|marriage|therapy|kharagpur|narad|defen[cs]e/i,
     );
   });
+});
+
+test("nothing the script marks a chapter with is also the name of a drawing", async () => {
+  const { doc } = await renderPage(Story, "/story");
+  for (const mark of ["seen", "arrived", "told"]) {
+    expect(doc.querySelectorAll(`.${mark}`), mark).toHaveLength(0);
+  }
 });

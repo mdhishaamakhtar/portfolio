@@ -72,3 +72,10 @@ test("the enlarged frets are spaced like the ones on the neck", () => {
     expect(gaps[i] / gaps[0]).toBeCloseTo(gap / real[0], 1),
   );
 });
+
+test("the PRS's fretboard has room for every fret, and stops before the pickup", () => {
+  const last = fretAt(PRS.neck, PRS.neck.frets);
+  const [ring] = PRS.at([265, 376]);
+  expect(PRS.neck.end).toBeGreaterThan(last + 2);
+  expect(PRS.neck.end).toBeLessThan(ring - 1);
+});

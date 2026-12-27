@@ -1,14 +1,17 @@
 /**
  * The one line that runs through the story, and the shapes it takes. Every
  * shape is drawn in an 800 by 320 box, and enters and leaves on BASE, so the
- * line meets itself from one chapter to the next.
+ * line meets itself from one chapter to the next. A phone shows the middle
+ * 600 of it, so what matters is kept between 100 and 700. It may stand as
+ * tall as TALL, which is above the box.
  */
 export const WIDTH = 800;
 export const HEIGHT = 320;
 export const BASE = 240;
+export const TALL = -60;
 
 const n = (value: number) => Math.round(value * 10) / 10;
-const points = (list: [number, number][]) =>
+export const points = (list: [number, number][]) =>
   list.map(([x, y], i) => `${i ? "L" : "M"}${n(x)} ${n(y)}`).join("");
 
 /** Howrah Bridge's top chord: two peaks, low at the ends and in the middle. */
@@ -40,11 +43,31 @@ export function bridge() {
   };
 }
 
-/** Flat, with a full loop at each of the given places, in one stroke. */
-export function loops(xs: number[], r: number) {
-  return `M0 ${BASE}${xs
-    .map((x) => `L${x} ${BASE}a${r} ${r} 0 1 0 -0.1 0`)
-    .join("")}L${WIDTH} ${BASE}`;
+/** The five loops in the Vellore chapter: all one size, all on the line. */
+export const LOOPS = [160, 280, 400, 520, 640].map((x) => ({
+  x,
+  y: BASE,
+  r: 50,
+}));
+
+/** Flat, with a full loop at each of them, in one stroke. */
+export function coaster(): [number, number][] {
+  const list: [number, number][] = [[0, BASE]];
+  let from = { x: 40, y: BASE };
+  for (const { x, y, r } of LOOPS) {
+    for (let i = 0; i <= 20; i++) {
+      const t = i / 20;
+      const eased = t * t * (3 - 2 * t);
+      list.push([from.x + (x - from.x) * t, from.y + (y - from.y) * eased]);
+    }
+    for (let i = 1; i <= 60; i++) {
+      const a = (i / 60) * Math.PI * 2;
+      list.push([x + Math.sin(a) * r, y - r * (1 - Math.cos(a))]);
+    }
+    from = { x, y };
+  }
+  list.push([WIDTH, BASE]);
+  return list;
 }
 
 /** A voice: energy along the line, at a moment in time. */
@@ -58,14 +81,9 @@ export function voice(energy: ArrayLike<number>, time: number) {
         Math.sin(u * 46 - time * 7) * 0.6 +
         Math.sin(u * 83 + time * 11) * 0.28 +
         Math.sin(u * 19 - time * 3) * 0.3;
-      return [WIDTH * u, BASE + edge * e * (92 * wave - 70)];
+      return [WIDTH * u, BASE + edge * e * (92 * wave - 85)];
     }),
   );
-}
-
-/** The line parting into strands that run level, then meeting again. */
-export function strand(y: number, pull = 0, at = 400) {
-  return `M0 ${BASE}C110 ${BASE} 110 ${n(y)} 210 ${n(y)}Q${n(at)} ${n(y + pull * 2)} 590 ${n(y)}C690 ${n(y)} 690 ${BASE} ${WIDTH} ${BASE}`;
 }
 
 /**
@@ -91,8 +109,8 @@ export function leaf(i: number, turned: number) {
   const lean = 1 / (1 + Math.exp(-(turned - i - 0.5) / 2.6));
   const angle = Math.PI * (0.035 + 0.93 * lean);
   const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
-  const bend = Math.sin(angle) * 34 * (lean < 0.5 ? 1 : -1);
-  return `M400 ${BASE}Q${n(400 + cos * 110 + bend * 0.4)} ${n(BASE - sin * 100 - 26)} ${n(400 + cos * 215)} ${n(BASE - sin * 185)}`;
+  const bend = Math.sin(angle) * 40 * (lean < 0.5 ? 1 : -1);
+  return `M400 ${BASE}Q${n(400 + cos * 138 + bend * 0.4)} ${n(BASE - sin * 130 - 30)} ${n(400 + cos * 272)} ${n(BASE - sin * 248)}`;
 }
 
 /** A steady, repeatable scatter between -1 and 1. */
@@ -101,15 +119,29 @@ const scatter = (i: number) => {
   return (s - Math.floor(s)) * 2 - 1;
 };
 
+/** How many of the birches stand inside the box. */
+export const NEAR = 7;
+
 /** The birches: where each stands, how tall it is, and how it leans. */
 export const BIRCHES = [
-  { x: 120, h: 170, lean: 14 },
-  { x: 205, h: 208, lean: -10 },
-  { x: 318, h: 186, lean: 22 },
-  { x: 420, h: 222, lean: -8 },
-  { x: 512, h: 176, lean: 16 },
-  { x: 610, h: 212, lean: -20 },
-  { x: 700, h: 162, lean: 10 },
+  { x: 125, h: 196, lean: 14 },
+  { x: 215, h: 252, lean: -10 },
+  { x: 318, h: 214, lean: 22 },
+  { x: 420, h: 272, lean: -8 },
+  { x: 516, h: 206, lean: 16 },
+  { x: 612, h: 250, lean: -20 },
+  { x: 698, h: 184, lean: 10 },
+  // Where the wood goes on, if the window is wide enough to see it.
+  ...[-60, -168, -262, -384, -480].map((x, i) => ({
+    x,
+    h: [210, 164, 228, 180, 204][i],
+    lean: [-12, 16, 8, -14, 10][i],
+  })),
+  ...[812, 905, 1010, 1108, 1220].map((x, i) => ({
+    x,
+    h: [226, 172, 214, 236, 178][i],
+    lean: [12, -14, 18, -8, 12][i],
+  })),
 ];
 
 /**
@@ -145,54 +177,46 @@ export function birch({ x, h, lean }: (typeof BIRCHES)[number], push = 0) {
   return { trunk: points(trunk), twigs, bark };
 }
 
-/** A stone skipping: each hop shorter and lower than the last. */
-export function hops() {
-  let x = 90;
-  let d = `M0 ${BASE}L${x} ${BASE}`;
-  for (const [w, h] of [
-    [220, 150],
-    [160, 100],
-    [115, 62],
-    [80, 34],
-    [50, 16],
-  ]) {
-    d += `Q${x + w / 2} ${BASE - h * 2 * 0.9} ${x + w} ${BASE}`;
-    x += w;
-  }
-  return `${d}L${WIDTH} ${BASE}`;
-}
+/** Where the skipping stone comes down, and how high it goes in between. */
+export const LANDINGS = [120, 320, 465, 570, 640, 682];
+export const HIGH = [215, 138, 82, 42, 18];
 
-/** The Groww route: four stops in the order he made them, each a step up. */
+/** One of its hops. */
+export const hop = (i: number) => {
+  const [from, to] = [LANDINGS[i], LANDINGS[i + 1]];
+  return `M${from} ${BASE}Q${(from + to) / 2} ${BASE - HIGH[i] * 2} ${to} ${BASE}`;
+};
+
+/** The Groww route: four stops in the order he made them, up to the top. */
 export const STOPS = [
-  { x: 90, y: 206 },
-  { x: 260, y: 162 },
-  { x: 430, y: 118 },
-  { x: 600, y: 74 },
+  { x: 172, y: 182 },
+  { x: 284, y: 124 },
+  { x: 396, y: 66 },
+  { x: 508, y: 8 },
 ];
 
-/** Level at every stop, climbing between them, and easing down after. */
+/** Up a mountain, with a level place at every stop, and down the far side. */
 export function route() {
-  const all = [{ x: 0, y: BASE }, ...STOPS, { x: WIDTH, y: BASE }];
-  return all
-    .map(({ x, y }, i) => {
-      if (!i) return `M${x} ${y}`;
-      const from = all[i - 1];
-      const half = (x - from.x) / 2;
-      return `C${from.x + half} ${from.y} ${x - half} ${y} ${x} ${y}`;
-    })
-    .join("");
+  const all = [{ x: 60, y: BASE }, ...STOPS, { x: 700, y: BASE }];
+  const climb = all.slice(1).map(({ x, y }, i) => {
+    const from = all[i];
+    const half = (x - from.x) / 2;
+    return `C${from.x + half} ${from.y} ${x - half} ${y} ${x} ${y}`;
+  });
+  return `M0 ${BASE}L60 ${BASE}${climb.join("")}L${WIDTH} ${BASE}`;
 }
 
 /** The heights of the platform's lanes, one to a channel. */
-export const LANES = [20, 72, 124, 176, 228, 280];
+export const LANES = [-40, 16, 72, 128, 184, 240];
 
-/** Where the skipping stone can be, from one side to the other. */
-export const LANDINGS = [90, 310, 470, 585, 665, 715];
+/** The line parting into lanes that run level, then meeting again. */
+export const strand = (y: number) =>
+  `M0 ${BASE}H100C185 ${BASE} 175 ${y} 262 ${y}H538C625 ${y} 615 ${BASE} 700 ${BASE}L${WIDTH} ${BASE}`;
 
 /** Stepped rows of bricks standing on the line, in the order they're laid. */
 export function wall() {
-  const [w, h] = [46, 27];
-  return [14, 12, 10, 8, 6].flatMap((count, row) =>
+  const [w, h] = [54, 34];
+  return [11, 10, 9, 8, 7, 5].flatMap((count, row) =>
     Array.from({ length: count }, (_, i) => ({
       x: n(WIDTH / 2 + (i - count / 2) * w + 1.5),
       y: BASE - (row + 1) * h,

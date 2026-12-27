@@ -1,0 +1,37 @@
+---
+/** One of the birches in the story. `birch` in `lib/line.ts` has its shape. */
+import { birch, type BIRCHES } from "../lib/line";
+
+interface Props {
+  tree: (typeof BIRCHES)[number];
+}
+const { trunk, twigs, bark } = birch(Astro.props.tree);
+---
+
+<g class="birch">
+  <path class="twigs" d={twigs}></path>
+  <path class="trunk" d={trunk}></path>
+  <path class="trunk pale" d={trunk}></path>
+  <path class="bark" d={bark}></path>
+</g>
+
+<style>
+  /* A pale trunk is a brown stroke with a mint one inside it. */
+  path {
+    vector-effect: non-scaling-stroke;
+  }
+
+  .trunk {
+    stroke-width: 7;
+    stroke-linecap: butt;
+  }
+
+  .trunk.pale {
+    stroke: var(--bg);
+    stroke-width: 4;
+  }
+
+  .twigs {
+    stroke-width: 1;
+  }
+</style>

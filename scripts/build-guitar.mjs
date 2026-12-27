@@ -43,12 +43,6 @@ const guitars = {
     keep: () => true,
     seconds: (midi) => Math.max(2.4, 4.4 - (midi - 40) * 0.05),
   },
-  // Steel, an archtop. Short strokes in the middle.
-  archtop: {
-    midi: named,
-    keep: (midi) => midi >= 48 && midi <= 75,
-    seconds: () => 1.7,
-  },
   // Electric, clean, through an amplifier. The first take of each note, hard.
   electric: {
     midi: (file) => (/^[A-G]#?\d_s\d_01\./.test(file) ? named(file) : 0),

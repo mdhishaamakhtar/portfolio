@@ -1,189 +1,175 @@
 /*
- * Plays the score for as long as the page is open and the sound is on.
- * Notes are handed to the audio clock a moment before they are due, so
- * nothing the page is doing can make them late. Whatever is touched is
- * played by another guitar, in time and in the chord.
+ * Plays the story's tunes, a phrase to a tap. A tap into silence is heard at
+ * once. A tap while something is playing never starts it over or piles up on
+ * it: it adds a note that fits, and asks for the next phrase, which follows
+ * in time. When the taps stop, so does the music.
  */
 import {
-  at,
-  barAt,
-  DISCO,
-  type Part,
-  PARTS,
-  PIECE,
-  type Piece,
+  phrase,
   rung,
+  sixteenth,
+  type Sound,
+  STEPS,
+  type Tune,
+  TUNES,
+  voiceOf,
 } from "../lib/score";
 import {
+  balance,
   clap,
   clock,
-  leaves,
+  coming,
   type Note,
+  pace,
   pluck,
-  pluckTwelve,
   thump,
 } from "./sound";
 
-/** What is being played, and how long an eighth note of it is. */
-let piece: Piece = PIECE;
-const eighthOf = ({ tempo }: Piece) => 60 / tempo / 2;
-let eighth = eighthOf(piece);
-let part: Part = PARTS.start;
-let step = 0;
-let next = 0;
+let tune: Tune = TUNES.start;
+let page = "start";
+/** Where each page's tune has got to. It carries on when it's come back to. */
+const reached: Record<string, number> = {};
+
+/** When the phrase that is playing began, and when the last one asked for ends. */
 let began = 0;
-let stir = 0;
-let ringing: Note[] = [];
-/** When the last note that was touched falls. */
+let ends = 0;
+/** How many have followed on from each other without a break. */
+let run = 0;
+/** When the last note that was added falls, and which it was. */
 let taken = 0;
-/** How far the twelve-string has come in, from 0 to 1. */
-let joined = 0;
+let added = 0;
+/** The chords being played, and from when. */
+let chords: { from: number; index: number }[] = [];
+let ringing: Note[] = [];
 
 /** A person isn't exact, and doesn't press each note as hard. */
 const loosely = (by: number) => (Math.random() - 0.5) * by;
 
-const play = (midi: number, options: Parameters<typeof pluck>[1]) => {
-  const note = pluck(midi, options);
-  if (note) ringing.push(note);
+const sound = (
+  { midi, hands, on, gain, pan, short, sings }: Sound,
+  when: number,
+) => {
+  const after = Math.max(0, when - (clock() ?? when));
+  if (hands === "clap") return clap({ after, gain });
+  if (hands === "thump") return thump({ after, gain });
+  const note = pluck(midi!, {
+    guitar: on === "acoustic" ? "martin" : "electric",
+    tone: on === "acoustic" ? "wood" : on,
+    after: Math.max(0, after + (after ? loosely(0.012) : 0)),
+    gain: gain * (1 + loosely(0.16)),
+    pan,
+    sings,
+  });
+  if (!note) return;
+  if (short) note.damp(note.start + short * sixteenth(tune), 0.03);
+  else ringing.push(note);
 };
 
-/** The hand comes off for the next chord, so none ring into each other. */
-const change = (when: number) => {
-  for (const note of ringing) {
-    if (note.start < when - 0.01) note.damp(when, 0.09);
-  }
-  ringing = ringing.filter((note) => note.start >= when - 0.01);
+/** Lets everything that has started by then die away. */
+const settle = (when: number, gently: number) => {
+  for (const note of ringing) if (note.start < when) note.damp(when, gently);
 };
 
-window.setInterval(() => {
-  const now = clock();
-  if (now === undefined) return;
-  if (!began) began = now;
-  // The first note, or the first after a silence.
-  if (next < now - 0.1) next = now + 0.1;
-  // It fades up from nothing, over the first few bars.
-  const swell = Math.min(1, 0.1 + (now - began) / 13);
-  while (next < now + 0.28) {
-    if (step % piece.bar === 0) change(next);
-    const { six, twelve, chop, tune, hands } = at(piece, step, part);
-    const after = Math.max(0, next - now);
-    if (six) {
-      play(six, {
-        after: Math.max(0, after + loosely(0.012)),
-        // The thumb leans on the bass a little.
-        gain: (step % piece.bar === 0 ? 0.14 : 0.105 + loosely(0.025)) * swell,
-        pan: 0.22,
-      });
-    }
-    // The twelve-string takes four bars to come up, and two to go.
-    joined = part.twelve
-      ? Math.min(1, joined + 1 / (piece.bar * 4))
-      : Math.max(0, joined - 1 / (piece.bar * 2));
-    twelve?.forEach((midi, i) => {
-      const gain = (0.082 + loosely(0.014)) * swell * joined;
-      // Rolled slowly, not struck.
-      for (const note of pluckTwelve(midi, {
-        after: after + i * 0.034,
-        gain,
-        pan: -0.35,
-      })) {
-        if (note) ringing.push(note);
-      }
-    });
-    // Short, dry strokes, out of the way on the left.
-    chop?.forEach((midi, i) => {
-      const from = after + i * 0.011;
-      const note = pluck(midi, {
-        guitar: "archtop",
-        after: from,
-        gain: (0.045 + loosely(0.012)) * swell,
-        pan: -0.55,
-      });
-      note?.damp(note.start + 0.16, 0.05);
-    });
-    if (hands === "t") thump({ after, gain: 0.13 * swell });
-    if (hands === "c") clap({ after, gain: 0.075 * swell });
-    if (tune) {
-      play(tune, {
-        after,
-        gain: (0.15 + loosely(0.02)) * swell,
-        pan: 0.05,
-        sharp: true,
-      });
-    }
-    step += 1;
-    next += eighth;
+const lay = (when: number, joined: number) => {
+  const index = reached[page] ?? 0;
+  const length = sixteenth(tune) * STEPS;
+  // The hand comes off for the next chord, so none ring into each other.
+  settle(when, 0.07);
+  ringing = ringing.filter((note) => note.start > when - 3);
+  for (const each of phrase(tune, index, joined)) {
+    sound(each, when + each.step * sixteenth(tune));
   }
-  if (part.leaves && now > stir) {
-    if (stir) leaves(0.15 + Math.random() * 0.3);
-    stir = now + 5 + Math.random() * 7;
-  }
-}, 60);
-
-/** Who is playing now. They come in on the next note. */
-export const enter = (id: string) => {
-  part = PARTS[id] ?? {};
-  const now = clock();
-  const wanted = part.dance ? DISCO : PIECE;
-  if (wanted !== piece) {
-    // Another piece altogether, from the top.
-    piece = wanted;
-    eighth = eighthOf(piece);
-    step = 0;
-    joined = part.dance ? 0.7 : 0;
-    if (now !== undefined) {
-      for (const note of ringing) note.damp(now, 0.06);
-      ringing = [];
-      next = now + 0.18;
-      taken = 0;
-    }
-  }
-  // Nobody else plays while the visitor does.
-  if (!part.six && !part.twelve && now !== undefined) change(now + 0.05);
-};
-export const grow = (to: Part) => {
-  part = to;
+  chords = [...chords.slice(-1), { from: when, index }];
+  reached[page] = index + 1;
+  ends = when + length;
+  // Unless another follows, the last of it is let ring, but not for long.
+  settle(ends + 0.25, 0.2);
 };
 
-/** The next sixteenth, and the chord it falls in. */
-const slot = () => {
-  const now = clock();
-  if (now === undefined || !next) return;
-  // It sounds on the next sixteenth, but no two are closer than an eighth,
-  // and a flurry of taps doesn't queue up: the piece stays in front.
-  const sixteenth = eighth / 2;
-  let when = next + Math.ceil((now + 0.01 - next) / sixteenth) * sixteenth;
-  if (when < taken + eighth - 0.001) when = taken + eighth;
-  if (when - now > eighth * 4) return;
+/** A note in the chord that is sounding, on the next sixteenth. */
+const add = (now: number) => {
+  const step = sixteenth(tune);
+  // One that is barely late is on time.
+  let slot = Math.ceil((now - began) / step - 0.25);
+  if (began + slot * step < taken + step * 0.9) slot += 1;
+  const when = began + slot * step;
+  if (when - now > step * 1.3) return;
   taken = when;
-  const bar = barAt(piece, step + Math.floor((when - next) / eighth + 0.001));
-  return { after: when - now, bar };
-};
-
-/** A note `i` steps up the chord, on the beat. */
-export const touch = (i: number, gain = 0.095) => {
-  const free = slot();
-  if (free) play(rung(free.bar, i), { gain, after: free.after, pan: 0.1 });
-};
-
-/**
- * Brings the music home: the round starts again from its first chord, on
- * the next beat, with that chord rolled out in full.
- */
-export const home = () => {
-  const now = clock();
-  if (now === undefined || !next) return;
-  while (next - eighth > now + 0.06) next -= eighth;
-  change(next);
-  // Anything already lined up for later was for the old place.
-  for (const note of ringing) note.damp(now, 0.01);
-  ringing = [];
-  step = 0;
-  taken = next + eighth;
-  piece.round[0].notes.forEach((midi, i) =>
-    play(midi, { gain: 0.13, after: Math.max(0, next - now) + i * 0.06 }),
+  const { index } =
+    chords.findLast(({ from }) => from <= when + 0.001) ?? chords[0];
+  const { chord } = tune.phrases[index % tune.phrases.length];
+  const midi = rung(chord, [1, 2][added++ % 2]);
+  sound(
+    { step: 0, midi, on: voiceOf(tune), gain: 0.07, pan: 0.42 },
+    Math.max(now, when),
   );
 };
 
-/** Seconds to a beat of whatever is playing, to move in time with. */
-export const beat = () => (piece === DISCO ? eighth * 4 : eighth * 2);
+let owed = false;
+
+/**
+ * A tap. `at` is the phrase it should be, where the drawing has an order of
+ * its own, and `joined` how many more are playing, if that isn't simply how
+ * long the taps have been going on.
+ */
+export const play = ({ at, joined }: { at?: number; joined?: number } = {}) => {
+  const now = clock();
+  if (now === undefined) {
+    // The very first tap can beat the guitars here. It is still played, if
+    // they aren't long about it.
+    if (!coming() || owed) return;
+    owed = true;
+    const asked = performance.now();
+    const on = page;
+    const look = window.setInterval(() => {
+      const late = performance.now() - asked > 1500;
+      if (clock() === undefined && !late) return;
+      clearInterval(look);
+      owed = false;
+      if (!late && on === page) play({ at, joined });
+    }, 20);
+    return;
+  }
+  const length = sixteenth(tune) * STEPS;
+  if (now > ends - 0.05) {
+    if (at !== undefined) reached[page] = at;
+    run = 0;
+    began = now + 0.005;
+    taken = began;
+    chords = [];
+    lay(began, joined ?? 0);
+    return;
+  }
+  add(now);
+  // The next is asked for once this one is well on its way. A flurry of taps
+  // isn't owed one each, and it is soon over once they stop.
+  if (ends - now > length * 0.6) return;
+  if (at !== undefined) reached[page] = at;
+  run += 1;
+  lay(ends, joined ?? Math.min(run, tune.band.length - 1));
+};
+
+/** Another page. What was playing on the last one is let go. */
+export const enter = (id: string) => {
+  const now = clock();
+  for (const note of ringing) note.damp(now, 0.09);
+  ringing = [];
+  ends = 0;
+  page = id;
+  tune = TUNES[id] ?? TUNES.start;
+  // The echo keeps time with the tune.
+  pace(sixteenth(tune) * 3);
+  balance(tune.level);
+};
+
+/** One quiet note, for a hand that is drawing. */
+export const trace = (i: number) => {
+  const now = clock();
+  if (now === undefined || now < taken + 0.09) return;
+  taken = now;
+  const midi = rung(tune.phrases[0].chord, i);
+  sound({ step: 0, midi, on: "clean", gain: 0.06, pan: 0.1 }, now);
+};
+
+/** Seconds to a beat, to move in time with. */
+export const beat = () => sixteenth(tune) * 4;

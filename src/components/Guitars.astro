@@ -7,6 +7,8 @@
  * has where everything is.
  */
 import { type Chord, hand, PROGRESSION, SHAPES } from "../lib/chords";
+import quiltHead from "../assets/guitar/quilt-head.webp";
+import quiltTop from "../assets/guitar/quilt-top.webp";
 import { guitars } from "../data/story";
 import {
   BIRDS,
@@ -25,6 +27,7 @@ import {
   YAMAHA,
 } from "../lib/guitar";
 import { HEIGHT, WIDTH } from "../lib/line";
+import { rosette } from "../lib/rosette";
 
 const first = PROGRESSION[0].name;
 const six = [0, 1, 2, 3, 4, 5];
@@ -36,45 +39,6 @@ const scatter = (seed: number) => () => {
   seed = (seed * 16807) % 2147483647;
   return seed / 2147483647;
 };
-
-/**
- * Quilted maple: rows of pillows, each a crescent of shade with the light
- * catching the wood beside it.
- */
-const quilt = () => {
-  const any = scatter(24);
-  const shade: string[] = [];
-  const light: string[] = [];
-  for (let x = 434; x < 790; x += 13) {
-    for (let y = 28; y < 292; y += 16) {
-      const [cx, cy] = [x + any() * 12, y + any() * 14];
-      const tall = 11 + any() * 13;
-      const lean = (any() - 0.5) * 20;
-      const fat = 3 + any() * 9;
-      const bow = (any() < 0.5 ? -1 : 1) * (3 + any() * 4);
-      const crescent = (dx: number, by: number) =>
-        `M${n(cx + dx - lean / 2)} ${n(cy - tall / 2)}Q${n(cx + dx + bow + by)} ${n(cy)} ${n(cx + dx + lean / 2)} ${n(cy + tall / 2)}Q${n(cx + dx + bow - by)} ${n(cy)} ${n(cx + dx - lean / 2)} ${n(cy - tall / 2)}Z`;
-      shade.push(crescent(0, fat));
-      if (any() < 0.7) light.push(crescent(fat + 1.5, fat * 0.55));
-    }
-  }
-  return { shade: shade.join(""), light: light.join("") };
-};
-const { shade, light } = quilt();
-
-/** The same, small, across the face of the head. */
-const ripple = (() => {
-  const any = scatter(8);
-  let d = "";
-  for (let x = 18; x < 128; x += 5) {
-    for (let y = 126; y < 198; y += 8) {
-      const [cx, cy] = [n(x + any() * 5), n(y + any() * 6)];
-      const [tall, bow] = [n(3 + any() * 4), n((any() - 0.5) * 5)];
-      d += `M${cx} ${n(cy - tall)}Q${n(cx + bow + 2)} ${cy} ${cx} ${n(cy + tall)}Q${n(cx + bow - 1.4)} ${cy} ${cx} ${n(cy - tall)}Z`;
-    }
-  }
-  return d;
-})();
 
 /** Straight grain, along the length of a top. */
 const grain = (from: number, to: number, seed: number) => {
@@ -105,25 +69,42 @@ const pickups = [
   { x: 443, w: 94 },
 ];
 const [lx, ly, lw, lh] = LENS.box;
+const ring = rosette(YAMAHA.hole.r);
+/** Short flecks along the grain: open pores, in rosewood and walnut. */
+const pores = (
+  [left, right]: [number, number],
+  [top, bottom]: [number, number],
+  count: number,
+  seed: number,
+  /** Down the page, on a bridge, where the wood is turned. */
+  down = false,
+) => {
+  const any = scatter(seed);
+  let d = "";
+  for (let i = 0; i < count; i++) {
+    const x = n(left + any() * (right - left));
+    const y = n(top + any() * (bottom - top));
+    d += `M${x} ${y}${down ? "v" : "h"}${n(1 + any() * 4)}`;
+  }
+  return d;
+};
+/** What the PRS has to turn: where each is, and what it says beside it. */
+const knobs = [
+  { id: "volume", at: PRS.at([541, 215]) },
+  { id: "tone", at: PRS.at([715, 167]) },
+];
+const lever = PRS.at([740, 266]);
+const controls = [...knobs, { id: "pickup", at: lever }];
 ---
 
 <div class="guitars" data-now={guitars[0].id}>
   <svg class="art" data-guitar="electric" viewBox={box} aria-hidden="true">
     <defs>
-      <radialGradient id="p-slate" cx="0.6" cy="0.5" r="0.55">
-        <stop offset="0" stop-color="#716c7b"></stop>
-        <stop offset="1" stop-color="#48434f"></stop>
-      </radialGradient>
       <linearGradient id="p-chrome" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="#fbfbfa"></stop>
         <stop offset="0.45" stop-color="#c3c6c7"></stop>
         <stop offset="0.6" stop-color="#8f9496"></stop>
         <stop offset="1" stop-color="#d9dbdb"></stop>
-      </linearGradient>
-      <linearGradient id="p-head" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="#8d1519"></stop>
-        <stop offset="0.6" stop-color="#6b1015"></stop>
-        <stop offset="1" stop-color="#96191c"></stop>
       </linearGradient>
       <linearGradient id="p-pearl" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stop-color="#f4f2ec"></stop>
@@ -133,15 +114,6 @@ const [lx, ly, lw, lh] = LENS.box;
       <clipPath id="p-face">
         <path d={PRS.head}></path>
       </clipPath>
-      <filter id="p-soft" x="-5%" y="-5%" width="110%" height="110%">
-        <feGaussianBlur stdDeviation="2.3"></feGaussianBlur>
-      </filter>
-      <filter id="p-fine" x="-5%" y="-5%" width="110%" height="110%">
-        <feGaussianBlur stdDeviation="0.9"></feGaussianBlur>
-      </filter>
-      <filter id="p-spray" x="-20%" y="-20%" width="140%" height="140%">
-        <feGaussianBlur stdDeviation="7"></feGaussianBlur>
-      </filter>
       <clipPath id="p-top">
         <path d={PRS.body}></path>
       </clipPath>
@@ -150,46 +122,9 @@ const [lx, ly, lw, lh] = LENS.box;
       class="line"
       d="M0 240C16 240 4 204 15 184M787 160C800 164 786 240 800 240"
     ></path>
-    <path d={PRS.body} fill="url(#p-slate)"></path>
     <g clip-path="url(#p-top)">
-      <path
-        d={light}
-        fill="#d2cadd"
-        opacity="0.42"
-        filter="url(#p-soft)"
-      ></path>
-      <g filter="url(#p-spray)">
-        {
-          // The burst: slate, through brown, to cherry at the edge.
-          (
-            [
-              [104, "#6b3a1d", 0.16],
-              [92, "#74391b", 0.2],
-              [80, "#7d3519", 0.24],
-              [68, "#872d18", 0.3],
-              [56, "#8f2318", 0.34],
-              [44, "#931b18", 0.4],
-              [32, "#8d1518", 0.42],
-              [20, "#7a1016", 0.5],
-              [10, "#5c0b11", 0.45],
-            ] as [number, string, number][]
-          ).map(([wide, colour, some]) => (
-            <path
-              d={PRS.body}
-              fill="none"
-              stroke={colour}
-              stroke-width={wide}
-              opacity={some}
-            />
-          ))
-        }
-      </g>
-      <path
-        d={shade}
-        fill="#0d080c"
-        opacity="0.55"
-        filter="url(#p-soft)"
-      ></path>
+      {/* The wood: made by `scripts/build-quilt.mjs`, in the same box. */}
+      <image href={quiltTop.src} x="432" y="14" width="364" height="288" />
       <path
         class="gleam"
         d="M440 262C470 268 492 252 520 243M470 70C486 70 502 82 524 87M560 74C600 58 640 36 690 40C720 42 742 62 756 86"
@@ -210,12 +145,12 @@ const [lx, ly, lw, lh] = LENS.box;
         stroke-width="0.6"
       />
     ))}
-    {pickups.map(({ x, w }) => {
+    {pickups.map(({ x, w }, which) => {
       const [x0, y0] = PRS.at([x, 283]);
       const [x1, y1] = PRS.at([x + w, 469]);
       const [mx, my] = [(x0 + x1) / 2, (y0 + y1) / 2];
       return (
-        <>
+        <g class="pickup" data-which={which}>
           <path
             d={`M${x0} ${y0 + 3}Q${mx} ${y0 - 2} ${x1} ${y0 + 3}V${y1 - 3}Q${mx} ${y1 + 2} ${x0} ${y1 - 3}Z`}
             fill="#f3ecd2"
@@ -235,12 +170,19 @@ const [lx, ly, lw, lh] = LENS.box;
                 stroke-width="0.6"
               />
               {six.map((i) => (
-                <circle
-                  cx={n(mx + side * 7.4)}
-                  cy={stringAt(PRS.neck, i, mx)}
-                  r="1.7"
-                  fill="#c9cdce"
-                />
+                <>
+                  <circle
+                    class="pole"
+                    cx={n(mx + side * 7.4)}
+                    cy={stringAt(PRS.neck, i, mx)}
+                    r="1.8"
+                  />
+                  <path
+                    d={`M${n(mx + side * 7.4 - 1.1)} ${n(stringAt(PRS.neck, i, mx) - 0.8)}l2.2 1.600`}
+                    stroke="#33363a"
+                    stroke-width="0.5"
+                  />
+                </>
               ))}
               {[-1, 1].map((end) => (
                 <circle
@@ -252,7 +194,7 @@ const [lx, ly, lw, lh] = LENS.box;
               ))}
             </>
           ))}
-        </>
+        </g>
       );
     })}
     <path
@@ -281,42 +223,34 @@ const [lx, ly, lw, lh] = LENS.box;
         </>
       );
     })}
-    {[
-      [541, 215],
-      [715, 167],
-    ].map((p) => {
-      const [x, y] = PRS.at(p as [number, number]);
-      return (
-        <>
-          <circle
-            cx={x}
-            cy={y}
-            r="10"
-            fill="#141317"
-            stroke="#4a4750"
-            stroke-width="0.8"
+    {/* The knobs. They turn, to the number that is heard. */}
+    {knobs.map(({ id, at: [x, y] }) => (
+      <g transform={`translate(${x} ${y})`}>
+        <circle r="11" fill="#121115" stroke="#57545d" stroke-width="0.7" />
+        {Array.from({ length: 11 }, (_, i) => (
+          <text
+            transform={`rotate(${i * 30 - 150}) translate(0 -8.1)`}
+            y="0.9"
+            class="number"
+          >
+            {i}
+          </text>
+        ))}
+        <g class="knob" data-control={id}>
+          <circle r="6.4" fill="#232127" stroke="#6b6772" stroke-width="0.6" />
+          <path
+            d={Array.from({ length: 24 }, (_, i) => {
+              const a = (i * Math.PI) / 12;
+              return `M${n(Math.cos(a) * 5.2)} ${n(Math.sin(a) * 5.2)}L${n(Math.cos(a) * 6.3)} ${n(Math.sin(a) * 6.3)}`;
+            }).join("")}
+            stroke="#77737e"
+            stroke-width="0.45"
           />
-          <circle
-            cx={x}
-            cy={y}
-            r="8.4"
-            fill="none"
-            stroke="#8b8891"
-            stroke-width="1.6"
-            stroke-dasharray="0.7 3.1"
-          />
-          <circle
-            cx={x}
-            cy={y}
-            r="5.4"
-            fill="#26242b"
-            stroke="#5f5c66"
-            stroke-width="0.6"
-          />
-          <circle cx={x} cy={y} r="2.2" fill="url(#p-chrome)" />
-        </>
-      );
-    })}
+          {/* Points at the number it is set to. */}
+          <path d="M0 1V-6.8" stroke="#f8f0d8" stroke-width="1.7" />
+        </g>
+      </g>
+    ))}
     {[
       [620, 174],
       [651, 173],
@@ -336,29 +270,34 @@ const [lx, ly, lw, lh] = LENS.box;
         </>
       );
     })}
-    {(() => {
-      const [x, y] = PRS.at([740, 266]);
-      return (
-        <>
-          <circle
-            cx={x}
-            cy={y}
-            r="6"
-            fill="url(#p-chrome)"
-            stroke="#3a3c3e"
-            stroke-width="0.7"
-          />
-          <circle
-            cx={x + 0.6}
-            cy={y}
-            r="3.6"
-            fill="#f3e6c0"
-            stroke="#a08f62"
-            stroke-width="0.6"
-          />
-        </>
-      );
-    })()}
+    <g transform={`translate(${lever[0]} ${lever[1]})`}>
+      <circle
+        r="7"
+        fill="url(#p-chrome)"
+        stroke="#3a3c3e"
+        stroke-width="0.7"
+      ></circle>
+      <path
+        d={Array.from({ length: 28 }, (_, i) => {
+          const a = (i * Math.PI) / 14;
+          return `M${n(Math.cos(a) * 5.6)} ${n(Math.sin(a) * 5.6)}L${n(Math.cos(a) * 6.7)} ${n(Math.sin(a) * 6.7)}`;
+        }).join("")}
+        stroke="#6b6f71"
+        stroke-width="0.5"
+      ></path>
+      <circle r="4" fill="#8f9496" stroke="#3a3c3e" stroke-width="0.5" />
+      {/* It leans to the pickup that's on: the neck's, the bridge's, or both. */}
+      <g class="lever" data-control="pickup">
+        <path d="M0 0V-7" stroke="#d9dbdb" stroke-width="2.4" />
+        <path
+          d="M-1.900 -5.500L-2.900 -14A2.900 3 0 0 1 2.900 -14L1.900 -5.500Z"
+          fill="#f6e9c6"
+          stroke="#a08f62"
+          stroke-width="0.6"
+        />
+        <path d="M-1.200 -8V-13.500" class="shine" />
+      </g>
+    </g>
     {PRS.keys.map(([x, y]) => (
       <g transform={`translate(${x} ${y}) scale(1 ${way(y)})`}>
         <path class="stem" d="M-1.3 -8H1.300V-2H-1.300Z" />
@@ -370,23 +309,8 @@ const [lx, ly, lw, lh] = LENS.box;
         />
       </g>
     ))}
-    <path d={PRS.head} fill="url(#p-head)"></path>
     <g clip-path="url(#p-face)">
-      <ellipse
-        cx="96"
-        cy="160"
-        rx="34"
-        ry="13"
-        fill="#5b5261"
-        opacity="0.75"
-        filter="url(#p-spray)"
-      ></ellipse>
-      <path
-        d={ripple}
-        fill="#0d080c"
-        opacity="0.6"
-        filter="url(#p-fine)"
-      ></path>
+      <image href={quiltHead.src} x="12" y="122" width="122" height="76" />
       <path d={PRS.head} fill="none" stroke="#f1e3c4" stroke-width="2.4"></path>
     </g>
     <path d={PRS.head} fill="none" stroke="#2a1210" stroke-width="0.8"></path>
@@ -432,8 +356,31 @@ const [lx, ly, lw, lh] = LENS.box;
         <stop offset="0.35" stop-color="#0b0b0d"></stop>
         <stop offset="1" stop-color="#030304"></stop>
       </radialGradient>
+      <linearGradient id="f-walnut" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#a98260"></stop>
+        <stop offset="0.35" stop-color="#94694a"></stop>
+        <stop offset="1" stop-color="#7c5639"></stop>
+      </linearGradient>
+      <linearGradient id="f-board" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#8c6446"></stop>
+        <stop offset="0.5" stop-color="#7c5539"></stop>
+        <stop offset="1" stop-color="#8a6245"></stop>
+      </linearGradient>
+      <radialGradient id="f-deep" cx="0.5" cy="0.5" r="0.56">
+        <stop offset="0.35" stop-color="#1a0d06" stop-opacity="0"></stop>
+        <stop offset="1" stop-color="#1a0d06" stop-opacity="0.88"></stop>
+      </radialGradient>
       <clipPath id="f-top">
         <path d={FENDER.body}></path>
+      </clipPath>
+      <clipPath id="f-hole">
+        <circle r={FENDER.hole.r}></circle>
+      </clipPath>
+      <clipPath id="f-bridge">
+        <path d={FENDER.bridge}></path>
+      </clipPath>
+      <clipPath id="f-neck">
+        <path d={board(FENDER.neck)}></path>
       </clipPath>
     </defs>
     <path
@@ -444,121 +391,204 @@ const [lx, ly, lw, lh] = LENS.box;
     <g clip-path="url(#f-top)">
       <path
         class="gleam"
-        d="M640 26C690 10 742 20 766 72C776 96 779 122 779 146M424 236C428 262 452 282 486 284C512 285 534 276 556 278"
-      ></path>
-      <path
-        d={FENDER.body}
-        fill="none"
-        stroke="#37373c"
-        stroke-width="3.6"
+        d="M640 28C690 12 740 22 763 74C773 98 776 124 776 146M427 236C431 260 454 279 486 281C512 282 534 273 556 275"
       ></path>
       <path
         d={FENDER.body}
         fill="none"
         stroke="#050506"
-        stroke-width="2.6"
+        stroke-width="4.4"
+      ></path>
+      <path
+        d={FENDER.body}
+        fill="none"
+        stroke="#ece8dc"
+        stroke-width="3"
       ></path>
     </g>
-    <path class="edge" d={FENDER.body}></path>
+    <path
+      d={FENDER.body}
+      fill="none"
+      stroke="#141214"
+      stroke-width="0.9"
+    ></path>
+    {/* The ring: thin lines, one broad one, and two more that the guard
+        covers where it crosses them. */}
+    <g transform={`translate(${FENDER.hole.at[0]} ${MIDDLE})`} fill="none">
+      <circle r="48.1" stroke="#efece2" stroke-width="0.6"></circle>
+      <circle r="47.2" stroke="#efece2" stroke-width="0.6"></circle>
+    </g>
     <path
       d={FENDER.guard}
-      fill="#050506"
-      stroke="#5a5a61"
-      stroke-width="0.9"
+      fill="#070708"
+      stroke="#34343a"
+      stroke-width="0.8"
     ></path>
     <path
-      d="M492 128C500 112 518 97 545 90C560 87 574 87 584 91"
+      d="M494 122C504 108 522 97 546 91C560 88 574 88 584 92"
       class="gleam"
     ></path>
-    <circle
-      cx={FENDER.hole.at[0]}
-      cy={MIDDLE}
-      r="44.5"
-      fill="#131315"
-      stroke="#e9e7df"
-      stroke-width="2.2"
-    ></circle>
-    <circle
-      cx={FENDER.hole.at[0]}
-      cy={MIDDLE}
-      r="40.8"
-      fill="none"
-      stroke="#e9e7df"
-      stroke-width="0.9"
-    ></circle>
-    <circle
-      cx={FENDER.hole.at[0]}
-      cy={MIDDLE}
-      r={FENDER.hole.r}
-      fill="#2a1a12"
-      stroke="#000"
-      stroke-width="1"
-    ></circle>
-    <path
-      d={`M${FENDER.hole.at[0] - 20} ${MIDDLE - 30}A36 36 0 0 1 ${FENDER.hole.at[0] + 30} ${MIDDLE + 20}`}
-      stroke="#6b4630"
-      stroke-width="3"
-      opacity="0.6"
-      fill="none"
-    ></path>
+    <g transform={`translate(${FENDER.hole.at[0]} ${MIDDLE})`} fill="none">
+      <circle r="42" stroke="#070708" stroke-width="10"></circle>
+      <circle r="44.6" stroke="#f3f0e7" stroke-width="2.6"></circle>
+      {[
+        [42.2, 0.9],
+        [41.3, 0.5],
+        [40, 0.5],
+        [39.2, 0.5],
+        [38.4, 0.5],
+      ].map(([r, wide]) => (
+        <circle r={r} stroke="#efece2" stroke-width={wide} />
+      ))}
+    </g>
+    {/* Through it: the back, a brace, and the label. */}
+    <g transform={`translate(${FENDER.hole.at[0]} ${MIDDLE})`}>
+      <circle r={FENDER.hole.r} fill="#7d4f2f"></circle>
+      <g clip-path="url(#f-hole)">
+        <path d={pores([-36, 36], [-36, 36], 90, 6)} class="vein"></path>
+        <path d="M24.5 -36H30.5V36H24.5Z" fill="#9a6c43"></path>
+        <path
+          d="M24.5 -36V36M30.7 -36V36"
+          stroke="#3a2113"
+          stroke-width="0.7"
+        ></path>
+        <ellipse cx="-3" cy="0" rx="23.600" ry="29" fill="#dcb766"></ellipse>
+        <ellipse
+          cx="-3"
+          cy="0"
+          rx="22.200"
+          ry="27.500"
+          fill="none"
+          stroke="#33271a"
+          stroke-width="0.7"
+        ></ellipse>
+        <g transform="translate(-3 0) rotate(-90)" class="label">
+          <text y="-5.5" class="big small">
+            FA-125CE
+          </text>
+          <path d="M-19 -2.500H-2M2 -2.500H19M-12 6H12M-12 10H12M-8 14H8"></path>
+          <circle cy="-2.500" r="1" fill="none"></circle>
+        </g>
+        <circle r="37" fill="url(#f-deep)"></circle>
+      </g>
+      <circle
+        r={FENDER.hole.r}
+        fill="none"
+        stroke="#050506"
+        stroke-width="1.600"
+      ></circle>
+    </g>
     <path
       d={FENDER.bridge}
-      fill="#5b3b2b"
-      stroke="#2b1a12"
-      stroke-width="1"
+      fill="url(#f-walnut)"
+      stroke="#3f2a1a"
+      stroke-width="0.700"
     ></path>
     <path
-      d="M629 96C634 108 632 122 637 150"
-      stroke="#96694e"
-      stroke-width="1"
-      opacity="0.7"
-      fill="none"
+      d={pores([624, 645], [96, 222], 70, 17, true)}
+      clip-path="url(#f-bridge)"
+      class="vein"
     ></path>
-    <path d="M631 135L632.5 186" stroke="#f4efdf" stroke-width="2.6"></path>
-    {six.map((i) => (
-      <circle
-        cx="640.5"
-        cy={stringAt(FENDER.neck, i, 640)}
-        r="2.3"
-        fill="#f4efdf"
-        stroke="#4a3022"
-        stroke-width="0.6"
-      />
-    ))}
+    <path
+      d="M621.7 130.1H647.9M621.7 189.9H647.9"
+      stroke="#4d3422"
+      stroke-width="0.500"
+      opacity="0.700"
+    ></path>
+    <path
+      d="M623 132V188"
+      stroke="#c9a27c"
+      stroke-width="0.700"
+      opacity="0.700"
+    ></path>
+    <path d="M631.4 133V187" stroke="#33211a" stroke-width="3.800"></path>
+    <path d="M631.4 134V186" stroke="#fbf4df" stroke-width="2.500"></path>
+    {six.map((i) => {
+      const y = stringAt(FENDER.neck, i, 640);
+      return (
+        <>
+          <circle cx="640.8" cy={y} r="3.2" fill="#2a1a10" />
+          <circle
+            cx="640.800"
+            cy={y}
+            r="2.700"
+            fill="#fbf3da"
+            stroke="#a9966c"
+            stroke-width="0.400"
+          />
+          <circle cx="640.800" cy={y} r="0.800" fill="#1f1a16" />
+          <path
+            d={`M631.4 ${y}H638.5`}
+            stroke="#e6cda4"
+            stroke-width={n(1.2 - i * 0.12)}
+          />
+        </>
+      );
+    })}
     {FENDER.keys.map(([x, y]) => (
       <g transform={`translate(${x} ${y}) scale(1 ${way(y)})`}>
-        <path class="stem" d="M-1.2 -9H1.200V-3H-1.200Z" />
+        <path class="stem" d="M-1.500 -9H1.500V-3H-1.500Z" />
         <path
-          d="M-6 -4H6L8 0Q7 5 0 5.500Q-7 5 -8 0Z"
-          fill="#c4c8c9"
+          d="M-5.500 -4.500H5.500L8 -1V2L5.500 5.500H-5.500L-8 2V-1Z"
+          fill="url(#p-chrome)"
           stroke="#4b4f51"
-          stroke-width="0.7"
+          stroke-width="0.600"
+        />
+        <path
+          d="M-5.500 -1.500H5.500"
+          stroke="#fff"
+          stroke-width="0.800"
+          opacity="0.800"
         />
       </g>
     ))}
-    <path d={FENDER.head} fill="#141316" stroke="#000" stroke-width="1"></path>
+    <path d={FENDER.head} fill="#1a1a1c" stroke="#000" stroke-width="1"></path>
     <path d="M42 133C60 137 90 139 118 140" class="gleam"></path>
     <path
       d={board(FENDER.neck)}
-      fill="#533a2e"
+      fill="url(#f-board)"
       stroke="#2b1c15"
-      stroke-width="1"
+      stroke-width="2.600"
+    ></path>
+    <path
+      d={pores([148, 482], [142, 178], 240, 9)}
+      class="vein"
+      clip-path="url(#f-neck)"
+    ></path>
+    <path
+      d={board(FENDER.neck)}
+      fill="none"
+      stroke="#f0e4c4"
+      stroke-width="1.500"
     ></path>
     <path class="frets" d={fretLines(FENDER.neck)}></path>
     {dots(FENDER.neck, FENDER.dots).map(([x, y]) => (
-      <circle cx={x} cy={y} r="1.9" fill="#efeadb" />
+      <circle cx={x} cy={y} r="1.500" fill="#f5f0e2" />
     ))}
     {FENDER.posts.map(([x, y]) => (
       <>
         <circle
           cx={x}
           cy={y}
-          r="3.7"
-          fill="#d5d8d8"
-          stroke="#3a3c3e"
-          stroke-width="0.7"
+          r="4.900"
+          fill="url(#p-chrome)"
+          stroke="#2b2d2f"
+          stroke-width="0.500"
         />
-        <circle cx={x} cy={y} r="1.3" fill="#6c7072" />
+        <path
+          d={`M${n(x - 3.2)} ${y}l1.600 -2.800h3.200l1.600 2.800l-1.600 2.800h-3.200z`}
+          fill="#b9bdbe"
+          stroke="#55595b"
+          stroke-width="0.500"
+        />
+        <circle
+          cx={x}
+          cy={y}
+          r="1.700"
+          fill="#eef0f0"
+          stroke="#55595b"
+          stroke-width="0.500"
+        />
       </>
     ))}
     <path class="beyond bronze" d={beyond(FENDER.neck, FENDER.posts)}></path>
@@ -568,16 +598,39 @@ const [lx, ly, lw, lh] = LENS.box;
   <svg class="art" data-guitar="spanish" viewBox={box} aria-hidden="true">
     <defs>
       <radialGradient id="y-mahogany" cx="0.58" cy="0.42" r="0.72">
-        <stop offset="0" stop-color="#b4551c"></stop>
-        <stop offset="0.6" stop-color="#933c12"></stop>
-        <stop offset="1" stop-color="#561c09"></stop>
+        <stop offset="0" stop-color="#cf7f1b"></stop>
+        <stop offset="0.55" stop-color="#bb6a12"></stop>
+        <stop offset="1" stop-color="#8d430c"></stop>
       </radialGradient>
       <linearGradient id="y-head" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#7c4c31"></stop>
-        <stop offset="1" stop-color="#573220"></stop>
+        <stop offset="0" stop-color="#8b5230"></stop>
+        <stop offset="1" stop-color="#6d3d23"></stop>
       </linearGradient>
+      <linearGradient id="y-rosewood" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#5b423b"></stop>
+        <stop offset="0.3" stop-color="#45302b"></stop>
+        <stop offset="1" stop-color="#30201d"></stop>
+      </linearGradient>
+      <linearGradient id="y-roller" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#c9b98f"></stop>
+        <stop offset="0.35" stop-color="#fdf7e2"></stop>
+        <stop offset="1" stop-color="#d3c49b"></stop>
+      </linearGradient>
+      <radialGradient id="y-deep" cx="0.5" cy="0.5" r="0.56">
+        <stop offset="0.3" stop-color="#160d08" stop-opacity="0"></stop>
+        <stop offset="0.95" stop-color="#160d08" stop-opacity="0.95"></stop>
+      </radialGradient>
       <clipPath id="y-top">
         <path d={YAMAHA.body}></path>
+      </clipPath>
+      <clipPath id="y-hole">
+        <circle r={YAMAHA.hole.r}></circle>
+      </clipPath>
+      <clipPath id="y-face">
+        <path d={YAMAHA.head}></path>
+      </clipPath>
+      <clipPath id="y-neck">
+        <path d={board(YAMAHA.neck)}></path>
       </clipPath>
     </defs>
     <path
@@ -588,134 +641,141 @@ const [lx, ly, lw, lh] = LENS.box;
     <g clip-path="url(#y-top)">
       <path
         d={grain(400, 800, 40)}
-        stroke="#3d1405"
-        stroke-width="0.6"
-        opacity="0.2"
+        stroke="#6b2f06"
+        stroke-width="0.500"
+        opacity="0.300"
+        fill="none"
+      ></path>
+      <path
+        d={grain(400, 800, 77)}
+        stroke="#f0a640"
+        stroke-width="0.400"
+        opacity="0.220"
         fill="none"
       ></path>
       <path
         d="M404 160H790"
-        stroke="#3d1405"
-        stroke-width="0.7"
-        opacity="0.35"
+        stroke="#5c2705"
+        stroke-width="0.600"
+        opacity="0.450"
       ></path>
       <path
         d="M600 60C650 26 710 24 750 78C772 110 776 130 775 146C742 92 690 66 600 60Z"
         fill="#fff"
-        opacity="0.07"
+        opacity="0.080"
       ></path>
       <path
         d="M420 116C428 82 452 66 486 66C470 78 446 92 432 130Z"
         fill="#fff"
-        opacity="0.08"
+        opacity="0.090"
       ></path>
       <path
         d={YAMAHA.body}
         fill="none"
-        stroke="#f3dfb0"
-        stroke-width="7"
-      ></path>
-      <path
-        d={YAMAHA.body}
-        fill="none"
-        stroke="#2c1a10"
+        stroke="#17100c"
         stroke-width="5"
       ></path>
     </g>
     <path class="edge" d={YAMAHA.body}></path>
-    <circle
-      cx={YAMAHA.hole.at[0]}
-      cy={MIDDLE}
-      r="40.5"
+    {/* The ring. */}
+    <g
+      transform={`translate(${YAMAHA.hole.at[0]} ${MIDDLE})`}
       fill="none"
-      stroke="#33200f"
-      stroke-width="11.5"
-    ></circle>
-    <circle
-      cx={YAMAHA.hole.at[0]}
-      cy={MIDDLE}
-      r="40.5"
-      fill="none"
-      stroke="#d8a23f"
-      stroke-width="8.6"
-    ></circle>
-    <circle
-      cx={YAMAHA.hole.at[0]}
-      cy={MIDDLE}
-      r="42.2"
-      fill="none"
-      stroke="#a8321c"
-      stroke-width="2.6"
-      stroke-dasharray="2.6 2.7"
-    ></circle>
-    <circle
-      cx={YAMAHA.hole.at[0]}
-      cy={MIDDLE}
-      r="38.8"
-      fill="none"
-      stroke="#2f4a2b"
-      stroke-width="2.6"
-      stroke-dasharray="2.6 2.280"
-    ></circle>
-    <circle
-      cx={YAMAHA.hole.at[0]}
-      cy={MIDDLE}
-      r={YAMAHA.hole.r}
-      fill="#1c120c"
-      stroke="#33200f"
-      stroke-width="1"
-    ></circle>
+      stroke-linecap="round"
+    >
+      <circle r="44.200" stroke="#d98a22" stroke-width="14.600"></circle>
+      {ring.olive.map((r) => (
+        <circle r={r} stroke="#7d6a1c" stroke-width="0.950" />
+      ))}
+      <path d={ring.braids} stroke="#1d1509" stroke-width="0.420"></path>
+      {ring.black.map((r) => (
+        <circle r={r} stroke="#1d1509" stroke-width="0.450" />
+      ))}
+      <path d={ring.clovers} stroke="#5d7a26" stroke-width="0.950"></path>
+      <path d={ring.links} stroke="#1d1509" stroke-width="1.750"></path>
+      <path d={ring.links} stroke="#93802a" stroke-width="1.150"></path>
+      <path d={ring.links} stroke="#1d1509" stroke-width="0.300"></path>
+      <path d={ring.joints} stroke="#1d1509" stroke-width="1.250"></path>
+      <path d={ring.stars} fill="#b32d18"></path>
+      <path d={ring.hearts} stroke="#eda136" stroke-width="1.450"></path>
+    </g>
+    {/* The bridge: rosewood wings, and the block the strings are tied to. */}
     <rect
-      x="657"
-      y="95.5"
-      width="22"
+      x="661"
+      y="95.500"
+      width="22.500"
       height="129"
-      rx="1.5"
-      fill="#4b3a33"
-      stroke="#241813"
-      stroke-width="1"
+      rx="1"
+      fill="url(#y-rosewood)"
+      stroke="#1d1210"
+      stroke-width="0.800"
     ></rect>
     <path
-      d="M660 98V126M660 194V222"
-      stroke="#7d665b"
-      stroke-width="1.4"
-      opacity="0.7"
+      d={
+        pores([663, 682], [99, 126], 34, 3, true) +
+        pores([663, 682], [191, 218], 34, 13, true)
+      }
+      stroke="#a58d84"
+      stroke-width="0.350"
+      opacity="0.600"
     ></path>
-    <rect x="663" y="130" width="15" height="60" fill="#3a2b25"></rect>
     <path
-      d="M664 130.500V189.500M676.5 130.500V189.5"
-      stroke="#f1ead8"
-      stroke-width="1.5"
+      d="M661 99.5H683.5M661 220.5H683.5"
+      stroke="#8c7067"
+      stroke-width="0.600"
+      opacity="0.700"
+      fill="none"
     ></path>
-    <path d="M669.5 132V188" stroke="#fbf7ea" stroke-width="2.6"></path>
+    <rect x="661" y="129.500" width="22.500" height="61" fill="#271a18"></rect>
+    <path d="M664 130V190" stroke="#5a443e" stroke-width="3.400"></path>
+    <path d="M669.500 130V190" stroke="#fffaf0" stroke-width="2.700"></path>
+    <path
+      d="M676 130V190M682.200 130V190"
+      stroke="#f2e6bd"
+      stroke-width="1.900"
+    ></path>
+    {six.map((i) => {
+      const y = stringAt(YAMAHA.neck, i, 669.5);
+      return (
+        <path
+          class:list={["tied", { nylon: i > 2 }]}
+          d={`M669.5 ${y}H682.5M675.2 ${n(y - 1)}Q678.8 ${y} 682.4 ${n(y - 1)}M675.2 ${n(y + 1)}Q678.8 ${y} 682.4 ${n(y + 1)}`}
+        />
+      );
+    })}
     {YAMAHA.keys.map(([x, y]) => (
       <g transform={`translate(${x} ${y}) scale(1 ${way(y)})`}>
-        <path
-          d="M-7 -10H0V-4.500H-7Z"
-          fill="#c9cdce"
-          stroke="#5b6062"
-          stroke-width="0.6"
+        <path class="stem" d="M-1.200 -7H1.600V-1H-1.200Z" />
+        <circle
+          cx="-6"
+          cy="-7.500"
+          r="2.700"
+          fill="url(#p-chrome)"
+          stroke="#4b4f51"
+          stroke-width="0.500"
         />
         <rect
-          x="-1"
-          y="-11.5"
-          width="6"
-          height="6"
+          x="-3.500"
+          y="-10"
+          width="8.500"
+          height="5"
           rx="1"
-          fill="#cda24a"
-          stroke="#7d5f22"
-          stroke-width="0.6"
+          fill="#cfa03d"
+          stroke="#6f4f16"
+          stroke-width="0.500"
         />
-        <path class="stem" d="M-1 -6H1.400V-2H-1Z" />
-        <ellipse
-          cx="0"
-          cy="1"
-          rx="8"
-          ry="3.9"
-          fill="#f7f1e2"
-          stroke="#b8ab8c"
-          stroke-width="0.7"
+        <path
+          d="M-2 -9.800V-5.200M-0.300 -9.800V-5.200M1.400 -9.800V-5.200M3.100 -9.800V-5.200"
+          stroke="#7a5919"
+          stroke-width="0.600"
         />
+        <path
+          d="M-6 -2C-3 -2.9 3 -2.9 6 -2C9.3 -0.8 9.3 3.7 6 4.9C3 5.8 -3 5.8 -6 4.9C-9.3 3.7 -9.3 -0.8 -6 -2Z"
+          fill="#f6edd2"
+          stroke="#b3a475"
+          stroke-width="0.600"
+        />
+        <path d="M-5 0C-2 -0.8 2 -0.8 5 0" class="shine" />
       </g>
     ))}
     <path
@@ -724,39 +784,92 @@ const [lx, ly, lw, lh] = LENS.box;
       stroke="#2f1a10"
       stroke-width="1"
     ></path>
-    {[MIDDLE - 32.5, MIDDLE + 30.5].map((y) => (
-      <rect
-        x="46"
-        y={y}
-        width="84"
-        height="2.4"
-        rx="1"
-        fill="#c9cdce"
-        stroke="#5b6062"
-        stroke-width="0.5"
-      />
+    <path
+      d={pores([20, 148], [131, 189], 90, 21)}
+      clip-path="url(#y-face)"
+      stroke="#4a2612"
+      stroke-width="0.400"
+      opacity="0.450"
+    ></path>
+    {/* The plates, along both sides. */}
+    {[-1, 1].map((side) => (
+      <g transform={`translate(92 ${n(MIDDLE + side * 31)})`}>
+        <rect
+          x="-42"
+          y="-1.2"
+          width="84"
+          height="2.4"
+          rx="1"
+          fill="url(#p-chrome)"
+          stroke="#5b6062"
+          stroke-width="0.5"
+        />
+        {[-38, -12.7, 12.7, 38].map((x) => (
+          <circle cx={x} cy="0" r="0.7" fill="#4b4f51" />
+        ))}
+      </g>
     ))}
     {YAMAHA.slots.map((d) => (
       <path d={d} class="slot" />
     ))}
-    {YAMAHA.posts.map(([x, y]) => (
-      <rect
-        x={n(x - 3.8)}
-        y={n(y - 5.4)}
-        width="7.6"
-        height="10.8"
-        fill="#efe8d6"
-        stroke="#a79b7f"
-        stroke-width="0.6"
-      />
+    {YAMAHA.posts.map(([x, y], i) => (
+      <>
+        <rect
+          x={n(x - 3.8)}
+          y={n(y - 5.4)}
+          width="7.600"
+          height="10.800"
+          fill="url(#y-roller)"
+          stroke="#8f8056"
+          stroke-width="0.500"
+        />
+        {/* The string, wound on. */}
+        <path
+          class:list={["tied", { nylon: i > 2 }]}
+          d={`M${n(x - 3.8)} ${n(y - 1.6)}q3.800 1 7.600 0M${n(x - 3.8)} ${y}q3.800 1 7.600 0M${n(x - 3.8)} ${n(y + 1.6)}q3.800 1 7.600 0`}
+        />
+      </>
     ))}
     <path
       d={board(YAMAHA.neck)}
-      fill="#3b2d28"
-      stroke="#1f1613"
+      fill="#3b3033"
+      stroke="#1a1315"
       stroke-width="1"
     ></path>
+    <path
+      d={pores([156, 494], [140, 180], 200, 31)}
+      clip-path="url(#y-neck)"
+      stroke="#6a585a"
+      stroke-width="0.350"
+      opacity="0.550"
+    ></path>
     <path class="frets" d={fretLines(YAMAHA.neck)}></path>
+    {/* The hole is cut through the end of the board, last fret and all. */}
+    <g transform={`translate(${YAMAHA.hole.at[0]} ${MIDDLE})`}>
+      <circle r={YAMAHA.hole.r} fill="#96765c"></circle>
+      <g clip-path="url(#y-hole)">
+        <path d={pores([14, 34], [-34, 34], 70, 8)} class="vein"></path>
+        <path d="M-20 -40H17V40H-20Z" fill="#aab592"></path>
+        <g transform="translate(-5 0) rotate(-90)" class="label">
+          <text y="-1" class="big serif">
+            C40
+          </text>
+          <path d="M-24 -2.5H-8.5M8.5 -2.5H24M-7 4.5H7M-12 7.5H12M-40 13H40M-40 18H40"></path>
+          <path
+            d="M-40 15.5H40"
+            stroke-width="2.600"
+            stroke-dasharray="0.700 0.600"
+          ></path>
+        </g>
+        <circle r="34" fill="url(#y-deep)"></circle>
+      </g>
+      <circle
+        r={YAMAHA.hole.r}
+        fill="none"
+        stroke="#c9822b"
+        stroke-width="0.800"
+      ></circle>
+    </g>
     <path class="beyond" d={beyond(YAMAHA.neck, YAMAHA.posts)}></path>
     <path class="nut" d={`M${YAMAHA.neck.nut} ${MIDDLE - 19.5}v39`}></path>
   </svg>
@@ -843,6 +956,16 @@ const [lx, ly, lw, lh] = LENS.box;
       })}
     </g>
   </svg>
+  {/* Over the PRS's own controls, to turn them by. */}
+  {controls.map(({ id, at: [x, y] }) => (
+    <button
+      type="button"
+      class="control"
+      data-turn={id}
+      aria-label={id}
+      style={`left:${n((x / WIDTH) * 100)}%;top:${n((y / HEIGHT) * 100)}%`}
+    />
+  ))}
 </div>
 
 <style>
@@ -901,6 +1024,103 @@ const [lx, ly, lw, lh] = LENS.box;
     stroke-width: 2;
     stroke-linecap: round;
     opacity: 0.22;
+  }
+
+  .shine {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 0.8;
+    stroke-linecap: round;
+    opacity: 0.55;
+  }
+
+  /* Grain, on the walnut and through the holes. */
+  .vein {
+    fill: none;
+    stroke: #4a2f1c;
+    stroke-width: 0.4;
+    opacity: 0.55;
+  }
+
+  .label {
+    fill: none;
+    stroke: #2c241c;
+    stroke-width: 0.35;
+  }
+
+  .label .big {
+    fill: #2c241c;
+    stroke: none;
+    font-family: var(--font-sans);
+    font-size: 6.2px;
+    font-weight: 600;
+    text-anchor: middle;
+  }
+
+  .label .small {
+    font-size: 5px;
+  }
+
+  .label .serif {
+    font-family: var(--font-serif);
+    font-size: 8px;
+    font-feature-settings: "lnum" 1;
+  }
+
+  .tied {
+    fill: none;
+    stroke: #c79a5b;
+    stroke-width: 0.7;
+    stroke-linecap: round;
+  }
+
+  .tied.nylon {
+    stroke: #fbf5e4;
+  }
+
+  /* The PRS's knobs and switch, as they are set. `--set` is how far round. */
+  .number {
+    font-family: var(--font-sans);
+    font-size: 3px;
+    font-weight: 600;
+    text-anchor: middle;
+    fill: #d9d4c4;
+  }
+
+  .knob,
+  .lever {
+    transform: rotate(var(--set, 0deg));
+    transition: transform 380ms cubic-bezier(0.3, 1.3, 0.5, 1);
+  }
+
+  .pole {
+    fill: #7f8486;
+    transition: fill 200ms ease;
+  }
+
+  .pickup.on .pole {
+    fill: #fbfcfc;
+  }
+
+  .control {
+    position: absolute;
+    display: none;
+    width: max(1.75rem, 3.6%);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    cursor: pointer;
+  }
+
+  [data-now="electric"] .control {
+    display: block;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .knob,
+    .lever {
+      transition: none;
+    }
   }
 
   .stem {
