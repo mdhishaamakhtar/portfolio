@@ -60,22 +60,23 @@ describe("the hand", () => {
 });
 
 describe("the progression", () => {
-  const bars = Array.from({ length: 20 }, (_, i) =>
+  const bars = Array.from({ length: 24 }, (_, i) =>
     [...new Set([0, 1, 2, 3].map((b) => whereIs(i * BEATS + b).name))].join(
       " ",
     ),
   );
 
-  test("is three lines of verse, each starting and ending on D", () => {
-    expect(bars.slice(0, 12)).toEqual([
+  test("is four lines of verse, each home to D, the last one twice", () => {
+    expect(bars.slice(0, 16)).toEqual([
       ...["D", "Bm", "F C", "D"],
-      ...["D", "Bm", "G C", "D"],
+      ...["D", "Bm", "C G", "D"],
+      ...["D", "Bm", "G A", "D"],
       ...["D", "Bm", "G A", "D"],
     ]);
   });
 
   test("then the chorus twice, a bar to every chord", () => {
-    expect(bars.slice(12)).toEqual([
+    expect(bars.slice(16)).toEqual([
       ...["Bm", "G", "A", "D"],
       ...["Bm", "G", "A", "D"],
     ]);
@@ -87,9 +88,9 @@ describe("the progression", () => {
     );
   });
 
-  test("goes round after twenty bars", () => {
-    expect(whereIs(20 * BEATS)).toEqual(whereIs(0));
-    expect(whereIs(21 * BEATS)).toEqual(whereIs(BEATS));
+  test("goes round after twenty-four bars", () => {
+    expect(whereIs(24 * BEATS)).toEqual(whereIs(0));
+    expect(whereIs(25 * BEATS)).toEqual(whereIs(BEATS));
   });
 });
 

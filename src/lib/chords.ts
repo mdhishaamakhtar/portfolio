@@ -39,11 +39,15 @@ const bar = (name: Chord) => [{ name, beats: BEATS }];
 const half = (...names: [Chord, Chord]) =>
   names.map((name) => ({ name, beats: BEATS / 2 }));
 
-/** "Abhi Abhi": three lines of verse, each home to D, then the chorus twice. */
+/**
+ * "Abhi Abhi": four lines of verse, each home to D and the last one a repeat,
+ * then the chorus twice.
+ */
 const VERSE = (
   [
     ["F", "C"],
-    ["G", "C"],
+    ["C", "G"],
+    ["G", "A"],
     ["G", "A"],
   ] as [Chord, Chord][]
 ).flatMap((pair) => [...bar("D"), ...bar("Bm"), ...half(...pair), ...bar("D")]);
